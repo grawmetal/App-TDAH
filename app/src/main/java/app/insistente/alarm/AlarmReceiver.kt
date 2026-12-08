@@ -39,7 +39,8 @@ class AlarmReceiver : BroadcastReceiver() {
         // Ya no debe sonar: la hiciste, la empezaste o la pospusiste.
         if (task.status != TaskStatus.PENDING || due > now + EARLY_TOLERANCE_MS) return
 
-        dao.update(task.copy(alertLevel = level))
+        // Si justo respondiste mientras sonaba, no se vuelve a activar.
+        if (dao.setAlertLevelIfPending(task.id, level.name) == 0) return
         AlertNotifier.show(context, level, alert = true)
 
         val intensity = context.app.settingsStore.settings.first().intensity

@@ -37,6 +37,9 @@ interface RoutineDao {
     @Query("DELETE FROM routine_items WHERE routineId = :routineId")
     suspend fun deleteItems(routineId: Long)
 
+    @Query("DELETE FROM routine_items WHERE id IN (:ids)")
+    suspend fun deleteItemsById(ids: List<Long>)
+
     @Query("DELETE FROM routines WHERE id = :id")
     suspend fun deleteRoutine(id: Long)
 
@@ -53,8 +56,10 @@ interface RoutineDao {
     @Transaction
     suspend fun save(r: RoutineEntity, itemNames: List<String>): Long {
         val id = if (r.id == 0L) insert(r) else { update(r); r.id }
-        deleteItems(id)
-        insertItems(itemNames.map { RoutineItem(routineId = id, name = it) })
+        // Los elementos que no cambiaron conservan su id (y sus marcas de hoy).
+        val diff = diffItems(items(id), itemNames, id)
+        if (diff.toDelete.isNotEmpty()) deleteItemsById(diff.toDelete.map { it.id })
+        if (diff.toInsert.isNotEmpty()) insertItems(diff.toInsert)
         return id
     }
 

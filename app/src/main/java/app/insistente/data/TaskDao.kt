@@ -27,6 +27,10 @@ interface TaskDao {
     @Query("SELECT * FROM tasks")
     suspend fun all(): List<TaskEntity>
 
+    /** Sube el nivel de alarma solo si la tarea sigue pendiente. Devuelve 0 si ya la respondiste. */
+    @Query("UPDATE tasks SET alertLevel = :level WHERE id = :id AND status = 'PENDING'")
+    suspend fun setAlertLevelIfPending(id: Long, level: String): Int
+
     @Insert
     suspend fun addProgress(entry: ProgressEntry)
 }

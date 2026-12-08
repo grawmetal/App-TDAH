@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -85,25 +86,37 @@ fun hhmm(ms: Long): String = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefaul
  */
 class RoutineActivity : ComponentActivity() {
     private var ringtone: Ringtone? = null
+    private var routineId by mutableLongStateOf(-1L)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setShowWhenLocked(true)
         setTurnScreenOn(true)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        val id = intent.getLongExtra(RoutineReceiver.EXTRA_ROUTINE_ID, -1)
+        routineId = intent.getLongExtra(RoutineReceiver.EXTRA_ROUTINE_ID, -1)
         setContent {
             InsistenteTheme {
-                RoutineScreen(id, onUserResponded = { stopSound() }, onClose = { finish() })
+                // key: si llega otra rutina, la pantalla se rehace para esa rutina.
+                androidx.compose.runtime.key(routineId) {
+                    RoutineScreen(routineId, onUserResponded = { stopSound() }, onClose = { finish() })
+                }
             }
         }
+    }
+
+    /** Otra rutina sonó mientras esta pantalla estaba abierta: mostrar la nueva. */
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val id = intent.getLongExtra(RoutineReceiver.EXTRA_ROUTINE_ID, -1)
+        if (id != -1L) routineId = id
+        startSound()
     }
 
     override fun onStart() {
         super.onStart()
         lifecycleScope.launch {
-            val id = intent.getLongExtra(RoutineReceiver.EXTRA_ROUTINE_ID, -1)
-            val r = app.db.routineDao().byId(id)
+            val r = app.db.routineDao().byId(routineId)
             if (r?.alertLevel != null) startSound()
         }
     }

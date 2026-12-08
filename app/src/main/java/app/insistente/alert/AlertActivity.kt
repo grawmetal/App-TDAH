@@ -75,6 +75,14 @@ class AlertActivity : ComponentActivity() {
         }
     }
 
+    /** Volvió a sonar mientras la pantalla estaba abierta: que vuelva el sonido. */
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        lifecycleScope.launch {
+            if (groupDue(app.db.taskDao().all(), System.currentTimeMillis()).isNotEmpty()) startSound()
+        }
+    }
+
     override fun onStop() {
         super.onStop()
         stopSound()

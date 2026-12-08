@@ -32,6 +32,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.insistente.alarm.Level
 import app.insistente.app
 import app.insistente.data.TaskEntity
 import app.insistente.ui.InsistenteTheme
@@ -52,6 +53,7 @@ object FollowUpActions {
         context.app.scheduler.cancel(task.id)
         context.app.db.taskDao().update(updated)
         if (!replied && updated.followUpAt != null) context.app.scheduler.scheduleFollowUp(task.id, updated.followUpAt)
+        if (replied) alarmAfterReply(updated)?.let { context.app.scheduler.schedule(updated, Level.NOTIFY, it) }
         FollowUpReceiver.show(context, alert = false)
     }
 }

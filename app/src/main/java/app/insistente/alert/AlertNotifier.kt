@@ -62,7 +62,7 @@ object AlertNotifier {
             nmc.cancel(NOTIFICATION_ID)
             return
         }
-        val effective = level ?: due.mapNotNull { it.alertLevel }.maxOrNull() ?: Level.NOTIFY
+        val effective = effectiveLevel(level, due)
         val loud = effective != Level.NOTIFY
         val fullscreen = effective == Level.FULLSCREEN || effective == Level.REPEAT
 

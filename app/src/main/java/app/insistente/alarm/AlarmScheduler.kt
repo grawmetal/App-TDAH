@@ -2,6 +2,7 @@ package app.insistente.alarm
 
 import android.app.AlarmManager
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -10,19 +11,52 @@ import app.insistente.MainActivity
 import app.insistente.app
 import app.insistente.data.TaskEntity
 import app.insistente.data.TaskStatus
+import app.insistente.verify.VerifyReceiver
 
 /**
  * Programa las alarmas con el reloj de alarmas de Android (AlarmManager).
- * Hay como máximo una alarma por tarea: programar otra reemplaza la anterior.
+ * Cada tarea tiene como máximo una alarma de cada tipo: programar otra reemplaza la anterior.
  */
 class AlarmScheduler(private val context: Context) {
     private val am = context.getSystemService(AlarmManager::class.java)
 
     fun schedule(task: TaskEntity, level: Level, atMs: Long) = schedule(task.id, level, atMs)
 
-    fun schedule(taskId: Long, level: Level, atMs: Long) {
+    /** La alarma de la tarea, en el escalón [level]. */
+    fun schedule(taskId: Long, level: Level, atMs: Long) =
+        setExact(atMs, taskIntent(taskId, level))
+
+    /** La pregunta "¿Seguro que lo hiciste?". */
+    fun scheduleVerify(taskId: Long, atMs: Long) =
+        setExact(atMs, broadcast(VerifyReceiver::class.java, VerifyReceiver.ACTION_VERIFY, "verify/$taskId") {
+            putExtra(EXTRA_TASK_ID, taskId)
+        })
+
+    /** Cancela todo lo que esa tarea tenga pendiente (alarma y verificación). */
+    fun cancel(taskId: Long) {
+        am.cancel(taskIntent(taskId, null))
+        am.cancel(broadcast(VerifyReceiver::class.java, VerifyReceiver.ACTION_VERIFY, "verify/$taskId") {})
+    }
+
+    /** Vuelve a poner todas las alarmas (por ejemplo, después de reiniciar el teléfono). */
+    suspend fun rescheduleAll() {
+        val now = System.currentTimeMillis()
+        for (t in context.app.db.taskDao().all()) {
+            when (t.status) {
+                TaskStatus.PENDING -> {
+                    val due = t.dueAt ?: continue
+                    val level = t.alertLevel
+                    if (level == null) schedule(t, Level.NOTIFY, due) else schedule(t, level, now)
+                }
+                TaskStatus.TO_CONFIRM -> t.confirmAt?.let { scheduleVerify(t.id, it) }
+                else -> Unit
+            }
+        }
+    }
+
+    /** Programa una alarma exacta. Si la hora ya pasó, suena enseguida. */
+    fun setExact(atMs: Long, pi: PendingIntent) {
         val at = maxOf(atMs, System.currentTimeMillis())
-        val pi = alarmIntent(taskId, level)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !am.canScheduleExactAlarms()) {
             // Sin permiso de alarmas exactas: suena, pero Android puede retrasarla un poco.
             am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
@@ -31,36 +65,40 @@ class AlarmScheduler(private val context: Context) {
         }
     }
 
-    fun cancel(taskId: Long) {
-        am.cancel(alarmIntent(taskId, null))
-    }
+    fun cancelIntent(pi: PendingIntent) = am.cancel(pi)
 
-    /** Vuelve a poner todas las alarmas (por ejemplo, después de reiniciar el teléfono). */
-    suspend fun rescheduleAll() {
-        val now = System.currentTimeMillis()
-        for (t in context.app.db.taskDao().all()) {
-            val due = t.dueAt ?: continue
-            if (t.status != TaskStatus.PENDING) continue
-            val level = t.alertLevel
-            if (level == null) schedule(t, Level.NOTIFY, due) else schedule(t, level, now)
-        }
-    }
-
-    private fun alarmIntent(taskId: Long, level: Level?): PendingIntent {
-        val intent = Intent(context, AlarmReceiver::class.java)
-            .setAction(AlarmReceiver.ACTION_FIRE)
-            // La "dirección" identifica la alarma de esta tarea para poder reemplazarla o cancelarla.
-            .setData(Uri.parse("insistente://task/$taskId"))
-            .putExtra(AlarmReceiver.EXTRA_TASK_ID, taskId)
-        if (level != null) intent.putExtra(AlarmReceiver.EXTRA_LEVEL, level.name)
+    /**
+     * Arma la "dirección" de una alarma. Dos alarmas con la misma [key] son la misma:
+     * la nueva reemplaza a la vieja.
+     */
+    fun broadcast(
+        receiver: Class<out BroadcastReceiver>,
+        action: String,
+        key: String,
+        extras: Intent.() -> Unit,
+    ): PendingIntent {
+        val intent = Intent(context, receiver)
+            .setAction(action)
+            .setData(Uri.parse("insistente://$key"))
+            .apply(extras)
         return PendingIntent.getBroadcast(
             context, 0, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
     }
 
+    private fun taskIntent(taskId: Long, level: Level?): PendingIntent =
+        broadcast(AlarmReceiver::class.java, AlarmReceiver.ACTION_FIRE, "task/$taskId") {
+            putExtra(EXTRA_TASK_ID, taskId)
+            if (level != null) putExtra(AlarmReceiver.EXTRA_LEVEL, level.name)
+        }
+
     private fun openAppIntent(): PendingIntent = PendingIntent.getActivity(
         context, 0, Intent(context, MainActivity::class.java),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
+
+    companion object {
+        const val EXTRA_TASK_ID = "taskId"
+    }
 }

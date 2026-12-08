@@ -20,6 +20,17 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        // Llave fija SOLO para versiones de prueba: así cada APK nuevo se instala encima del anterior
+        // sin borrar tus tareas. La versión final usará otra llave que no se sube a GitHub.
+        getByName("debug") {
+            storeFile = file("test-signing.keystore")
+            storePassword = "android"
+            keyAlias = "insistente-prueba"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false

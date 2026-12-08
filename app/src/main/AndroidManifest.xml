@@ -45,6 +45,29 @@
             android:taskAffinity="app.insistente.alert"
             android:turnScreenOn="true" />
 
+        <activity
+            android:name=".verify.VerifyActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:showWhenLocked="true"
+            android:taskAffinity="app.insistente.verify"
+            android:turnScreenOn="true" />
+
+        <receiver
+            android:name=".verify.VerifyReceiver"
+            android:exported="false" />
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
         <receiver
             android:name=".alarm.AlarmReceiver"
             android:exported="false" />

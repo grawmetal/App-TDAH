@@ -95,13 +95,16 @@ private fun TaskCard(t: TaskEntity, onDone: () -> Unit, onDelete: () -> Unit) {
             val info = listOfNotNull(
                 t.dueAt?.let { formatWhen(it) },
                 if (t.status == TaskStatus.IN_PROGRESS) "En avance" else null,
+                if (t.status == TaskStatus.TO_CONFIRM) "Por confirmar" else null,
                 if (t.important) "Muy importante" else null,
             ).joinToString(" · ")
             if (info.isNotEmpty()) Text(info, fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = onDelete) { Text("Borrar", fontSize = 16.sp) }
-                TextButton(onClick = onDone) { Text("Hecha", fontSize = 16.sp) }
+                if (t.status != TaskStatus.TO_CONFIRM) {
+                    TextButton(onClick = onDone) { Text("Ya lo hice", fontSize = 16.sp) }
+                }
             }
         }
     }

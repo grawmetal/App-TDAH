@@ -5,6 +5,9 @@ import app.insistente.alarm.Level
 import app.insistente.app
 import app.insistente.data.TaskEntity
 import app.insistente.data.TaskStatus
+import app.insistente.verify.VerifyNotifier
+import app.insistente.verify.onMarkDone
+import kotlinx.coroutines.flow.first
 
 /** Lo que pasa al tocar cada botón de la alarma. */
 object AlertActions {
@@ -12,9 +15,13 @@ object AlertActions {
     suspend fun startNow(context: Context, task: TaskEntity) =
         resolve(context, task.copy(status = TaskStatus.IN_PROGRESS, alertLevel = null))
 
-    /** "Ya lo hice": por ahora la cierra. La pregunta "¿Seguro?" llega en la siguiente fase. */
-    suspend fun markDone(context: Context, task: TaskEntity) =
-        resolve(context, task.copy(status = TaskStatus.DONE, alertLevel = null))
+    /** "Ya lo hice": queda "por confirmar" y en unos minutos pregunta "¿Seguro que lo hiciste?". */
+    suspend fun markDone(context: Context, task: TaskEntity) {
+        val minutes = context.app.settingsStore.settings.first().verifyMinutes
+        val updated = onMarkDone(task, System.currentTimeMillis(), minutes)
+        resolve(context, updated)
+        context.app.scheduler.scheduleVerify(updated.id, updated.confirmAt!!)
+    }
 
     /** "Posponer…": solo acepta una hora futura. Devuelve false si la hora ya pasó. */
     suspend fun postpone(context: Context, task: TaskEntity, newTimeMs: Long): Boolean {
@@ -31,6 +38,7 @@ object AlertActions {
         context.app.scheduler.cancel(task.id)
         context.app.db.taskDao().delete(task)
         AlertNotifier.show(context, null, alert = false)
+        VerifyNotifier.show(context, alert = false)
     }
 
     private suspend fun resolve(context: Context, updated: TaskEntity) {

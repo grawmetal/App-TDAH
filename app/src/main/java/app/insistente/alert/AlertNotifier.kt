@@ -24,8 +24,8 @@ import app.insistente.data.TaskEntity
  * El nivel decide qué tan fuerte: aviso normal, alarma con vibración o pantalla completa.
  */
 object AlertNotifier {
-    private const val CH_NOTIFY = "avisos"
-    private const val CH_ALARM = "alarma"
+    const val CH_NOTIFY = "avisos"
+    const val CH_ALARM = "alarma"
     private const val NOTIFICATION_ID = 1
 
     fun createChannels(context: Context) {

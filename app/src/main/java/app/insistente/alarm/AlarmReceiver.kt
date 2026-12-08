@@ -60,7 +60,7 @@ class AlarmReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_FIRE = "app.insistente.FIRE"
         const val ACTION_DISMISSED = "app.insistente.DISMISSED"
-        const val EXTRA_TASK_ID = "taskId"
+        const val EXTRA_TASK_ID = AlarmScheduler.EXTRA_TASK_ID
         const val EXTRA_LEVEL = "level"
         private const val EARLY_TOLERANCE_MS = 5_000L
         const val RELAUNCH_AFTER_DISMISS_MS = 60_000L

@@ -101,7 +101,8 @@ class AlertActivity : ComponentActivity() {
 private fun AlertScreen(onUserResponded: () -> Unit, onNothingLeft: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val all by context.app.db.taskDao().observeAll().collectAsState(initial = null)
+    val tasksFlow = remember { context.app.db.taskDao().observeAll() }
+    val all by tasksFlow.collectAsState(initial = null)
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val errors = remember { mutableStateMapOf<Long, String>() }
 

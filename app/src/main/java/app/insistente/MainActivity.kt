@@ -34,10 +34,12 @@ import app.insistente.ui.RoutineEditScreen
 import app.insistente.ui.InsistenteTheme
 import app.insistente.ui.TaskListScreen
 import app.insistente.ui.TaskViewModel
-import app.insistente.ui.missingPermissions
+import app.insistente.ui.PermissionsGuideScreen
+import app.insistente.ui.SettingsScreen
+import app.insistente.ui.readPermissions
 
 /** Las pantallas de la app. */
-enum class Screen { LIST, FREE, ROUTINES }
+enum class Screen { LIST, FREE, ROUTINES, SETTINGS, PERMISSIONS }
 
 class MainActivity : ComponentActivity() {
     private val vm: TaskViewModel by viewModels()
@@ -48,7 +50,10 @@ class MainActivity : ComponentActivity() {
             InsistenteTheme {
                 val context = LocalContext.current
                 val tasks by vm.tasks.collectAsStateWithLifecycle()
-                var screen by rememberSaveable { mutableStateOf(Screen.LIST) }
+                // Al abrir, si falta algún permiso, empieza en la guía de permisos.
+                var screen by rememberSaveable {
+                    mutableStateOf(if (readPermissions(context).allOk) Screen.LIST else Screen.PERMISSIONS)
+                }
                 BackHandler(enabled = screen != Screen.LIST) { screen = Screen.LIST }
 
                 // Cada vez que vuelves a la app se revisan otra vez los permisos.
@@ -62,7 +67,13 @@ class MainActivity : ComponentActivity() {
                         askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
                     }
                 }
-                val missing = remember(refresh) { missingPermissions(context, requestNotifications) }
+                val askLocation = rememberLauncherForActivityResult(
+                    ActivityResultContracts.RequestMultiplePermissions(),
+                ) { refresh++ }
+                val requestLocation = {
+                    askLocation.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+                }
+                val permissions = remember(refresh) { readPermissions(context) }
 
                 var advancing by remember { mutableStateOf<TaskEntity?>(null) }
                 var waitingTask by remember { mutableStateOf<TaskEntity?>(null) }
@@ -81,7 +92,8 @@ class MainActivity : ComponentActivity() {
                     when (screen) {
                         Screen.LIST -> TaskListScreen(
                             tasks = tasks,
-                            missing = missing,
+                            permissions = permissions,
+                            onPermissions = { screen = Screen.PERMISSIONS },
                             onCreate = { title, due, reason, duration, important ->
                                 vm.create(title, due, reason, duration, important)
                             },
@@ -90,6 +102,7 @@ class MainActivity : ComponentActivity() {
                             onFree = { screen = Screen.FREE },
                             topActions = {
                                 TextButton(onClick = { screen = Screen.ROUTINES }) { Text("Rutinas", fontSize = 18.sp) }
+                                TextButton(onClick = { screen = Screen.SETTINGS }) { Text("Ajustes", fontSize = 18.sp) }
                             },
                             taskExtras = { t ->
                                 if (t.status != TaskStatus.TO_CONFIRM) {
@@ -99,6 +112,16 @@ class MainActivity : ComponentActivity() {
                             },
                         )
                         Screen.ROUTINES -> RoutineEditScreen(onBack = { screen = Screen.LIST })
+                        Screen.SETTINGS -> SettingsScreen(
+                            onBack = { screen = Screen.LIST },
+                            onPermissions = { screen = Screen.PERMISSIONS },
+                        )
+                        Screen.PERMISSIONS -> PermissionsGuideScreen(
+                            state = permissions,
+                            requestNotifications = requestNotifications,
+                            requestLocation = requestLocation,
+                            onContinue = { screen = Screen.LIST },
+                        )
                         Screen.FREE -> FreeTimeScreen(
                             tasks = tasks,
                             onStart = { vm.startNow(it); screen = Screen.LIST },

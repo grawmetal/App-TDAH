@@ -37,7 +37,8 @@ import app.insistente.data.TaskStatus
 @Composable
 fun TaskListScreen(
     tasks: List<TaskEntity>,
-    missing: List<MissingPermission>,
+    permissions: PermissionsState,
+    onPermissions: () -> Unit,
     onCreate: (String, Long?, app.insistente.data.Reason?, app.insistente.data.Duration?, Boolean) -> Unit,
     onDelete: (TaskEntity) -> Unit,
     onDone: (TaskEntity) -> Unit,
@@ -70,7 +71,7 @@ fun TaskListScreen(
                 topActions()
             }
             Spacer(Modifier.height(12.dp))
-            PermissionsBanner(missing, context)
+            PermissionsBanner(permissions, onPermissions)
             if (tasks.isEmpty()) {
                 Spacer(Modifier.height(32.dp))
                 Text("No tienes tareas. Toca \"Nueva tarea\" para agregar una.", fontSize = 20.sp)

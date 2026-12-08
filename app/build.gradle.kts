@@ -21,8 +21,8 @@ android {
     }
 
     signingConfigs {
-        // Llave fija SOLO para versiones de prueba: así cada APK nuevo se instala encima del anterior
-        // sin borrar tus tareas. La versión final usará otra llave que no se sube a GitHub.
+        // Llave fija para que cada APK nuevo se instale encima del anterior sin borrar tus tareas.
+        // Antes de compartir la app con más gente conviene cambiarla por una llave privada.
         getByName("debug") {
             storeFile = file("test-signing.keystore")
             storePassword = "android"
@@ -34,6 +34,8 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
+            // Por ahora la versión final usa la misma llave de prueba (ver README).
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
     compileOptions {

@@ -1,0 +1,108 @@
+package app.insistente.ui
+
+import android.app.TimePickerDialog
+import android.text.format.DateFormat
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.insistente.app
+import app.insistente.data.Intensity
+import app.insistente.data.Settings
+import app.insistente.morning.MorningReceiver
+import kotlinx.coroutines.launch
+
+/** Ajustes: qué tan fuerte insiste, hora de la mañana, verificación y recordatorios. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun SettingsScreen(onBack: () -> Unit, onPermissions: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val store = context.app.settingsStore
+    val current by remember { store.settings }.collectAsState(initial = null)
+    BackHandler(onBack = onBack)
+    val s = current ?: return
+    fun save(new: Settings) = scope.launch {
+        store.update(new)
+        MorningReceiver.schedule(context, new)
+    }
+
+    Column(
+        Modifier.fillMaxSize().padding(20.dp).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        TextButton(onClick = onBack) { Text("← Volver", fontSize = 18.sp) }
+        Text("Ajustes", fontSize = 30.sp, fontWeight = FontWeight.Bold)
+
+        Text("¿Qué tanto insiste la alarma?", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(Intensity.SOFT to "Suave", Intensity.MEDIUM to "Media", Intensity.STRONG to "Fuerte").forEach { (i, label) ->
+                FilterChip(selected = s.intensity == i, onClick = { save(s.copy(intensity = i)) }, label = { Text(label, fontSize = 18.sp) })
+            }
+        }
+        Text(
+            when (s.intensity) {
+                Intensity.STRONG -> "Pantalla completa a los 5 min. Repite cada 3 min."
+                Intensity.MEDIUM -> "Pantalla completa a los 8 min. Repite cada 5 min."
+                Intensity.SOFT -> "Pantalla completa a los 15 min. Repite cada 10 min."
+            },
+            fontSize = 16.sp,
+        )
+
+        Text("Pantalla de la mañana", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        OutlinedButton(onClick = {
+            TimePickerDialog(context, { _, h, m -> save(s.copy(morningHour = h, morningMinute = m)) },
+                s.morningHour, s.morningMinute, DateFormat.is24HourFormat(context)).show()
+        }) { Text("%02d:%02d".format(s.morningHour, s.morningMinute), fontSize = 19.sp) }
+
+        Text("Preguntar \"¿Seguro que lo hiciste?\" después de", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(5, 10, 15, 30).forEach { m ->
+                FilterChip(selected = s.verifyMinutes == m, onClick = { save(s.copy(verifyMinutes = m)) }, label = { Text("$m min", fontSize = 18.sp) })
+            }
+        }
+
+        Text("Recordarme tareas sin fecha cada", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(1, 2, 3, 7).forEach { d ->
+                FilterChip(
+                    selected = s.nudgeEveryDays == d,
+                    onClick = { save(s.copy(nudgeEveryDays = d)) },
+                    label = { Text(if (d == 1) "1 día" else "$d días", fontSize = 18.sp) },
+                )
+            }
+        }
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Resumen de noche", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                Text("A las 9 pm, lo que tienes mañana.", fontSize = 16.sp)
+            }
+            Switch(checked = s.nightSummary, onCheckedChange = { save(s.copy(nightSummary = it)) })
+        }
+
+        OutlinedButton(onClick = onPermissions) { Text("Revisar permisos", fontSize = 18.sp) }
+    }
+}

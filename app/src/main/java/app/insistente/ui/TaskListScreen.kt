@@ -14,6 +14,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,6 +39,9 @@ fun TaskListScreen(
     onCreate: (String, Long?, app.insistente.data.Reason?, app.insistente.data.Duration?, Boolean) -> Unit,
     onDelete: (TaskEntity) -> Unit,
     onDone: (TaskEntity) -> Unit,
+    onFree: () -> Unit,
+    taskExtras: @Composable (TaskEntity) -> Unit = {},
+    topActions: @Composable () -> Unit = {},
 ) {
     val context = LocalContext.current
     var creating by remember { mutableStateOf(false) }
@@ -45,15 +49,24 @@ fun TaskListScreen(
 
     Scaffold(
         bottomBar = {
-            Button(
-                onClick = { creating = true },
-                modifier = Modifier.fillMaxWidth().padding(16.dp).height(72.dp),
-            ) { Text("Nueva tarea", fontSize = 24.sp) }
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedButton(
+                    onClick = onFree,
+                    modifier = Modifier.fillMaxWidth().height(64.dp),
+                ) { Text("Estoy libre, ¿qué hago?", fontSize = 21.sp) }
+                Button(
+                    onClick = { creating = true },
+                    modifier = Modifier.fillMaxWidth().height(72.dp),
+                ) { Text("Nueva tarea", fontSize = 24.sp) }
+            }
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
             Spacer(Modifier.height(16.dp))
-            Text("Mis tareas", fontSize = 32.sp, fontWeight = FontWeight.Bold)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Mis tareas", fontSize = 32.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                topActions()
+            }
             Spacer(Modifier.height(12.dp))
             PermissionsBanner(missing, context)
             if (tasks.isEmpty()) {
@@ -62,7 +75,7 @@ fun TaskListScreen(
             }
             LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 12.dp)) {
                 items(tasks, key = { it.id }) { t ->
-                    TaskCard(t, onDone = { onDone(t) }, onDelete = { toDelete = t })
+                    TaskCard(t, onDone = { onDone(t) }, onDelete = { toDelete = t }, extras = { taskExtras(t) })
                 }
             }
         }
@@ -88,7 +101,7 @@ fun TaskListScreen(
 }
 
 @Composable
-private fun TaskCard(t: TaskEntity, onDone: () -> Unit, onDelete: () -> Unit) {
+private fun TaskCard(t: TaskEntity, onDone: () -> Unit, onDelete: () -> Unit, extras: @Composable () -> Unit) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
             Text(t.title, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
@@ -100,6 +113,7 @@ private fun TaskCard(t: TaskEntity, onDone: () -> Unit, onDelete: () -> Unit) {
             ).joinToString(" · ")
             if (info.isNotEmpty()) Text(info, fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                extras()
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = onDelete) { Text("Borrar", fontSize = 16.sp) }
                 if (t.status != TaskStatus.TO_CONFIRM) {

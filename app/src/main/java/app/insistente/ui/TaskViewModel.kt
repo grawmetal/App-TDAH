@@ -55,6 +55,10 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { AlertActions.delete(ctx, task) }
     }
 
+    fun startNow(task: TaskEntity) {
+        viewModelScope.launch { AlertActions.startNow(ctx, task) }
+    }
+
     fun markDone(task: TaskEntity) {
         viewModelScope.launch { AlertActions.markDone(ctx, task) }
     }

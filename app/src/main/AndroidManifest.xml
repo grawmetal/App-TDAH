@@ -54,6 +54,19 @@
             android:taskAffinity="app.insistente.verify"
             android:turnScreenOn="true" />
 
+        <activity
+            android:name=".morning.MorningActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:showWhenLocked="true"
+            android:taskAffinity="app.insistente.morning"
+            android:turnScreenOn="true" />
+
+        <receiver
+            android:name=".morning.MorningReceiver"
+            android:exported="false" />
+
         <receiver
             android:name=".verify.VerifyReceiver"
             android:exported="false" />

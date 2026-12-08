@@ -11,7 +11,9 @@ import app.insistente.MainActivity
 import app.insistente.app
 import app.insistente.data.TaskEntity
 import app.insistente.data.TaskStatus
+import app.insistente.morning.MorningReceiver
 import app.insistente.verify.VerifyReceiver
+import kotlinx.coroutines.flow.first
 
 /**
  * Programa las alarmas con el reloj de alarmas de Android (AlarmManager).
@@ -52,6 +54,7 @@ class AlarmScheduler(private val context: Context) {
                 else -> Unit
             }
         }
+        MorningReceiver.schedule(context, context.app.settingsStore.settings.first())
     }
 
     /** Programa una alarma exacta. Si la hora ya pasó, suena enseguida. */

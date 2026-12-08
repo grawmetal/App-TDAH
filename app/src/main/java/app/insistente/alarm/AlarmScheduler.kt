@@ -13,6 +13,7 @@ import app.insistente.data.TaskEntity
 import app.insistente.data.TaskStatus
 import app.insistente.morning.MorningReceiver
 import app.insistente.verify.VerifyReceiver
+import app.insistente.waiting.FollowUpReceiver
 import kotlinx.coroutines.flow.first
 
 /**
@@ -34,11 +35,20 @@ class AlarmScheduler(private val context: Context) {
             putExtra(EXTRA_TASK_ID, taskId)
         })
 
-    /** Cancela todo lo que esa tarea tenga pendiente (alarma y verificación). */
+    /** El día de seguimiento de una tarea que espera a otra persona. */
+    fun scheduleFollowUp(taskId: Long, atMs: Long) = setExact(atMs, followUpIntent(taskId))
+
+    /** Cancela todo lo que esa tarea tenga pendiente (alarma, verificación y seguimiento). */
     fun cancel(taskId: Long) {
         am.cancel(taskIntent(taskId, null))
         am.cancel(broadcast(VerifyReceiver::class.java, VerifyReceiver.ACTION_VERIFY, "verify/$taskId") {})
+        am.cancel(followUpIntent(taskId))
     }
+
+    private fun followUpIntent(taskId: Long) =
+        broadcast(FollowUpReceiver::class.java, FollowUpReceiver.ACTION_FOLLOW_UP, "followup/$taskId") {
+            putExtra(EXTRA_TASK_ID, taskId)
+        }
 
     /** Vuelve a poner todas las alarmas (por ejemplo, después de reiniciar el teléfono). */
     suspend fun rescheduleAll() {
@@ -51,6 +61,7 @@ class AlarmScheduler(private val context: Context) {
                     if (level == null) schedule(t, Level.NOTIFY, due) else schedule(t, level, now)
                 }
                 TaskStatus.TO_CONFIRM -> t.confirmAt?.let { scheduleVerify(t.id, it) }
+                TaskStatus.WAITING -> t.followUpAt?.let { scheduleFollowUp(t.id, it) }
                 else -> Unit
             }
         }

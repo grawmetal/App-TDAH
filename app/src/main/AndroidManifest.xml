@@ -67,6 +67,17 @@
             android:name=".morning.MorningReceiver"
             android:exported="false" />
 
+        <activity
+            android:name=".waiting.FollowUpActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:taskAffinity="app.insistente.followup" />
+
+        <receiver
+            android:name=".waiting.FollowUpReceiver"
+            android:exported="false" />
+
         <receiver
             android:name=".verify.VerifyReceiver"
             android:exported="false" />

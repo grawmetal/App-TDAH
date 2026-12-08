@@ -22,6 +22,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.unit.sp
+import app.insistente.data.TaskEntity
+import app.insistente.data.TaskStatus
+import app.insistente.ui.AdvanceDialog
+import app.insistente.ui.WaitDialog
 import app.insistente.ui.FreeTimeScreen
 import app.insistente.ui.InsistenteTheme
 import app.insistente.ui.TaskListScreen
@@ -56,6 +63,19 @@ class MainActivity : ComponentActivity() {
                 }
                 val missing = remember(refresh) { missingPermissions(context, requestNotifications) }
 
+                var advancing by remember { mutableStateOf<TaskEntity?>(null) }
+                var waitingTask by remember { mutableStateOf<TaskEntity?>(null) }
+                advancing?.let { t ->
+                    AdvanceDialog(t, onDismiss = { advancing = null }, onSave = { note, next ->
+                        vm.advance(t, note, next); advancing = null
+                    })
+                }
+                waitingTask?.let { t ->
+                    WaitDialog(t, onDismiss = { waitingTask = null }, onSave = { who, at ->
+                        vm.wait(t, who, at); waitingTask = null
+                    })
+                }
+
                 Surface(Modifier.fillMaxSize()) {
                     when (screen) {
                         Screen.LIST -> TaskListScreen(
@@ -67,6 +87,12 @@ class MainActivity : ComponentActivity() {
                             onDelete = vm::delete,
                             onDone = vm::markDone,
                             onFree = { screen = Screen.FREE },
+                            taskExtras = { t ->
+                                if (t.status != TaskStatus.TO_CONFIRM) {
+                                    TextButton(onClick = { advancing = t }) { Text("Avancé", fontSize = 16.sp) }
+                                    TextButton(onClick = { waitingTask = t }) { Text("Esperando a…", fontSize = 16.sp) }
+                                }
+                            },
                         )
                         Screen.FREE -> FreeTimeScreen(
                             tasks = tasks,

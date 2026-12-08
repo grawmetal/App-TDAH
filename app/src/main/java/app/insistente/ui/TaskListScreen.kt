@@ -2,6 +2,8 @@ package app.insistente.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -100,21 +102,23 @@ fun TaskListScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TaskCard(t: TaskEntity, onDone: () -> Unit, onDelete: () -> Unit, extras: @Composable () -> Unit) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
             Text(t.title, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+            if (!t.nextStep.isNullOrBlank()) Text("Siguiente paso: ${t.nextStep}", fontSize = 18.sp)
             val info = listOfNotNull(
                 t.dueAt?.let { formatWhen(it) },
                 if (t.status == TaskStatus.IN_PROGRESS) "En avance" else null,
                 if (t.status == TaskStatus.TO_CONFIRM) "Por confirmar" else null,
+                if (t.status == TaskStatus.WAITING) "Esperando a ${t.waitingFor}" + (t.followUpAt?.let { " (preguntar ${formatWhen(it)})" } ?: "") else null,
                 if (t.important) "Muy importante" else null,
             ).joinToString(" · ")
             if (info.isNotEmpty()) Text(info, fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 extras()
-                Spacer(Modifier.weight(1f))
                 TextButton(onClick = onDelete) { Text("Borrar", fontSize = 16.sp) }
                 if (t.status != TaskStatus.TO_CONFIRM) {
                     TextButton(onClick = onDone) { Text("Ya lo hice", fontSize = 16.sp) }

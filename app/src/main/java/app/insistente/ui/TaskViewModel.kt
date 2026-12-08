@@ -10,6 +10,9 @@ import app.insistente.data.Duration
 import app.insistente.data.Reason
 import app.insistente.data.TaskEntity
 import app.insistente.data.TaskStatus
+import app.insistente.alert.AlertNotifier
+import app.insistente.progress.onAdvance
+import app.insistente.waiting.onWait
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -57,6 +60,28 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
 
     fun startNow(task: TaskEntity) {
         viewModelScope.launch { AlertActions.startNow(ctx, task) }
+    }
+
+    /** "Avancé": guarda el avance y el siguiente paso. La alarma de esa tarea se calla. */
+    fun advance(task: TaskEntity, note: String, nextStep: String) {
+        viewModelScope.launch {
+            val (updated, entry) = onAdvance(task, note, nextStep, System.currentTimeMillis())
+            ctx.app.scheduler.cancel(task.id)
+            dao.update(updated.copy(alertLevel = null))
+            if (entry.note.isNotEmpty()) dao.addProgress(entry)
+            AlertNotifier.show(ctx, null, alert = false)
+        }
+    }
+
+    /** "Esperando a…": la alarma se calla y ese día te pregunta si ya respondió. */
+    fun wait(task: TaskEntity, who: String, followUpAt: Long) {
+        viewModelScope.launch {
+            val updated = onWait(task, who, followUpAt)
+            ctx.app.scheduler.cancel(task.id)
+            dao.update(updated)
+            ctx.app.scheduler.scheduleFollowUp(task.id, followUpAt)
+            AlertNotifier.show(ctx, null, alert = false)
+        }
     }
 
     fun markDone(task: TaskEntity) {

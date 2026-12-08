@@ -11,6 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
 import app.insistente.morning.MorningReceiver
+import app.insistente.routine.HomeWifi
 
 /** Punto central: una sola base de datos, ajustes y programador de alarmas para toda la app. */
 class InsistenteApp : Application() {
@@ -23,7 +24,10 @@ class InsistenteApp : Application() {
         AlertNotifier.createChannels(this)
         // Asegura que la pantalla de la mañana esté programada.
         // (Las alarmas de tareas solo se reprograman al reiniciar el teléfono, para no adelantarlas.)
-        CoroutineScope(Dispatchers.IO).launch { MorningReceiver.schedule(this@InsistenteApp, settingsStore.settings.first()) }
+        CoroutineScope(Dispatchers.IO).launch {
+            MorningReceiver.schedule(this@InsistenteApp, settingsStore.settings.first())
+            HomeWifi.registerCallback(this@InsistenteApp)
+        }
     }
 }
 

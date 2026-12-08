@@ -12,6 +12,8 @@ import app.insistente.app
 import app.insistente.data.TaskEntity
 import app.insistente.data.TaskStatus
 import app.insistente.morning.MorningReceiver
+import app.insistente.routine.HomeWifi
+import app.insistente.routine.RoutineReceiver
 import app.insistente.verify.VerifyReceiver
 import app.insistente.waiting.FollowUpReceiver
 import kotlinx.coroutines.flow.first
@@ -66,6 +68,8 @@ class AlarmScheduler(private val context: Context) {
             }
         }
         MorningReceiver.schedule(context, context.app.settingsStore.settings.first())
+        RoutineReceiver.rescheduleAll(context)
+        HomeWifi.registerCallback(context)
     }
 
     /** Programa una alarma exacta. Si la hora ya pasó, suena enseguida. */

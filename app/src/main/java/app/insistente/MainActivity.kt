@@ -30,13 +30,14 @@ import app.insistente.data.TaskStatus
 import app.insistente.ui.AdvanceDialog
 import app.insistente.ui.WaitDialog
 import app.insistente.ui.FreeTimeScreen
+import app.insistente.ui.RoutineEditScreen
 import app.insistente.ui.InsistenteTheme
 import app.insistente.ui.TaskListScreen
 import app.insistente.ui.TaskViewModel
 import app.insistente.ui.missingPermissions
 
 /** Las pantallas de la app. */
-enum class Screen { LIST, FREE }
+enum class Screen { LIST, FREE, ROUTINES }
 
 class MainActivity : ComponentActivity() {
     private val vm: TaskViewModel by viewModels()
@@ -87,6 +88,9 @@ class MainActivity : ComponentActivity() {
                             onDelete = vm::delete,
                             onDone = vm::markDone,
                             onFree = { screen = Screen.FREE },
+                            topActions = {
+                                TextButton(onClick = { screen = Screen.ROUTINES }) { Text("Rutinas", fontSize = 18.sp) }
+                            },
                             taskExtras = { t ->
                                 if (t.status != TaskStatus.TO_CONFIRM) {
                                     TextButton(onClick = { advancing = t }) { Text("Avancé", fontSize = 16.sp) }
@@ -94,6 +98,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             },
                         )
+                        Screen.ROUTINES -> RoutineEditScreen(onBack = { screen = Screen.LIST })
                         Screen.FREE -> FreeTimeScreen(
                             tasks = tasks,
                             onStart = { vm.startNow(it); screen = Screen.LIST },

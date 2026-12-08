@@ -1,0 +1,168 @@
+package app.insistente.routine
+
+import android.Manifest
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import app.insistente.R
+import app.insistente.alarm.EscalationPlanner
+import app.insistente.alarm.Level
+import app.insistente.alert.AlertNotifier
+import app.insistente.app
+import app.insistente.morning.nextDailyAt
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import java.time.ZoneId
+
+/**
+ * Hace sonar las rutinas. Usa la misma escalera que las tareas
+ * y no para hasta que cada elemento esté marcado.
+ */
+class RoutineReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val pending = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val id = intent.getLongExtra(EXTRA_ROUTINE_ID, -1)
+                when (intent.action) {
+                    ACTION_DAILY -> onDaily(context, id)
+                    ACTION_RING -> {
+                        val level = intent.getStringExtra(EXTRA_LEVEL)?.let { runCatching { Level.valueOf(it) }.getOrNull() }
+                            ?: Level.NOTIFY
+                        ring(context, id, level)
+                    }
+                    ACTION_DISMISSED -> {
+                        // Quitaste el aviso sin terminar: vuelve en 1 minuto, un escalón más fuerte.
+                        val r = context.app.db.routineDao().byId(id) ?: return@launch
+                        val intensity = context.app.settingsStore.settings.first().intensity
+                        val current = r.alertLevel?.let { runCatching { Level.valueOf(it) }.getOrNull() }
+                        val next = EscalationPlanner.next(intensity, current) ?: return@launch
+                        scheduleRing(context, id, next.level, System.currentTimeMillis() + 60_000)
+                    }
+                }
+            } finally {
+                pending.finish()
+            }
+        }
+    }
+
+    /** Llegó la hora de la rutina: empieza un día nuevo (sin pausa) y suena. */
+    private suspend fun onDaily(context: Context, id: Long) {
+        val dao = context.app.db.routineDao()
+        val r = dao.byId(id) ?: return
+        scheduleDaily(context, r)
+        if (!r.enabled) return
+        dao.update(r.copy(pausedUntilHome = false, pausedDay = null, alertLevel = null))
+        ring(context, id, Level.NOTIFY)
+    }
+
+    companion object {
+        const val ACTION_DAILY = "app.insistente.ROUTINE_DAILY"
+        const val ACTION_RING = "app.insistente.ROUTINE_RING"
+        const val ACTION_DISMISSED = "app.insistente.ROUTINE_DISMISSED"
+        const val EXTRA_ROUTINE_ID = "routineId"
+        const val EXTRA_LEVEL = "level"
+
+        /** Suena en el escalón [level] y programa el siguiente, salvo que ya esté completa o pausada. */
+        suspend fun ring(context: Context, id: Long, level: Level) {
+            val dao = context.app.db.routineDao()
+            val r = dao.byId(id) ?: return
+            val day = routineDay(System.currentTimeMillis(), ZoneId.systemDefault())
+            val pending = pendingItems(dao.items(id), dao.logs(day), day)
+            if (!r.enabled || r.pausedUntilHome || pending.isEmpty()) {
+                stop(context, r)
+                return
+            }
+            dao.update(r.copy(alertLevel = level.name))
+            show(context, r, pending.size, level)
+            val intensity = context.app.settingsStore.settings.first().intensity
+            val next = EscalationPlanner.next(intensity, level) ?: return
+            scheduleRing(context, id, next.level, System.currentTimeMillis() + next.delayMs)
+        }
+
+        /** Calla la rutina: quita el aviso y la siguiente alarma. */
+        suspend fun stop(context: Context, r: RoutineEntity) {
+            context.app.scheduler.cancelIntent(ringIntent(context, r.id, null))
+            NotificationManagerCompat.from(context).cancel(notificationId(r.id))
+            if (r.alertLevel != null) context.app.db.routineDao().update(r.copy(alertLevel = null))
+        }
+
+        fun scheduleDaily(context: Context, r: RoutineEntity) {
+            val s = context.app.scheduler
+            val pi = s.broadcast(RoutineReceiver::class.java, ACTION_DAILY, "routine-daily/${r.id}") {
+                putExtra(EXTRA_ROUTINE_ID, r.id)
+            }
+            if (r.enabled) s.setExact(nextDailyAt(System.currentTimeMillis(), r.hour, r.minute, ZoneId.systemDefault()), pi)
+            else s.cancelIntent(pi)
+        }
+
+        fun cancelAll(context: Context, id: Long) {
+            val s = context.app.scheduler
+            s.cancelIntent(s.broadcast(RoutineReceiver::class.java, ACTION_DAILY, "routine-daily/$id") {})
+            s.cancelIntent(ringIntent(context, id, null))
+            NotificationManagerCompat.from(context).cancel(notificationId(id))
+        }
+
+        fun scheduleRing(context: Context, id: Long, level: Level, atMs: Long) =
+            context.app.scheduler.setExact(atMs, ringIntent(context, id, level))
+
+        /** Después de reiniciar: vuelve a poner la hora diaria y, si estaba sonando, sigue sonando. */
+        suspend fun rescheduleAll(context: Context) {
+            for (r in context.app.db.routineDao().all()) {
+                scheduleDaily(context, r)
+                val level = r.alertLevel?.let { runCatching { Level.valueOf(it) }.getOrNull() }
+                if (level != null) scheduleRing(context, r.id, level, System.currentTimeMillis())
+            }
+        }
+
+        private fun ringIntent(context: Context, id: Long, level: Level?): PendingIntent =
+            context.app.scheduler.broadcast(RoutineReceiver::class.java, ACTION_RING, "routine-ring/$id") {
+                putExtra(EXTRA_ROUTINE_ID, id)
+                if (level != null) putExtra(EXTRA_LEVEL, level.name)
+            }
+
+        private fun notificationId(id: Long) = 1000 + id.toInt()
+
+        private fun show(context: Context, r: RoutineEntity, pendingCount: Int, level: Level) {
+            val open = Intent(context, RoutineActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra(EXTRA_ROUTINE_ID, r.id)
+            val openPi = PendingIntent.getActivity(
+                context, notificationId(r.id), open,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            val dismissPi = context.app.scheduler.broadcast(
+                RoutineReceiver::class.java, ACTION_DISMISSED, "routine-dismiss/${r.id}",
+            ) { putExtra(EXTRA_ROUTINE_ID, r.id) }
+            val loud = level != Level.NOTIFY
+            val fullscreen = level == Level.FULLSCREEN || level == Level.REPEAT
+            val b = NotificationCompat.Builder(context, if (loud) AlertNotifier.CH_ALARM else AlertNotifier.CH_NOTIFY)
+                .setSmallIcon(R.drawable.ic_notify)
+                .setContentTitle(r.name)
+                .setContentText(if (pendingCount == 1) "Falta 1 por marcar" else "Faltan $pendingCount por marcar")
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setOngoing(true)
+                .setContentIntent(openPi)
+                .setDeleteIntent(dismissPi)
+            if (fullscreen) b.setFullScreenIntent(openPi, true)
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+            ) {
+                val nmc = NotificationManagerCompat.from(context)
+                nmc.cancel(notificationId(r.id))
+                nmc.notify(notificationId(r.id), b.build())
+            }
+            if (fullscreen) runCatching { context.startActivity(open) }
+        }
+    }
+}

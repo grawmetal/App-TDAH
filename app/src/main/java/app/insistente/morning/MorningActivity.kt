@@ -72,7 +72,7 @@ private fun MorningScreen(undatedIds: Set<Long>, onOpenTask: () -> Unit, onSeen:
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.primaryContainer) {
         Column(Modifier.padding(20.dp)) {
-            Text("Buenos días", fontSize = 34.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 24.dp))
+            Text("Buenos días", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(top = 24.dp))
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.weight(1f).padding(vertical = 16.dp),

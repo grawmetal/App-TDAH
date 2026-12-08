@@ -15,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -53,8 +54,8 @@ fun SettingsScreen(onBack: () -> Unit, onPermissions: () -> Unit) {
         Modifier.fillMaxSize().padding(20.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        TextButton(onClick = onBack) { Text("← Volver", fontSize = 18.sp) }
-        Text("Ajustes", fontSize = 30.sp, fontWeight = FontWeight.Bold)
+        TextButton(onClick = onBack) { Text("Volver", fontSize = 18.sp) }
+        Text("Ajustes", style = MaterialTheme.typography.headlineLarge)
 
         Text("¿Qué tanto insiste la alarma?", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

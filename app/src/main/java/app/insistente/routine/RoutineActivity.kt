@@ -40,7 +40,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import app.insistente.app
 import app.insistente.routine.mark as markItem
-import app.insistente.ui.InsistenteTheme
+import app.insistente.ui.SenalTheme
+import androidx.compose.foundation.BorderStroke
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -93,7 +94,7 @@ class RoutineActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val id = intent.getLongExtra(RoutineReceiver.EXTRA_ROUTINE_ID, -1)
         setContent {
-            InsistenteTheme {
+            SenalTheme {
                 RoutineScreen(id, onUserResponded = { stopSound() }, onClose = { finish() })
             }
         }
@@ -157,9 +158,9 @@ private fun RoutineScreen(routineId: Long, onUserResponded: () -> Unit, onClose:
         if (complete) { onUserResponded(); delay(1_500); onClose() }
     }
 
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.tertiaryContainer) {
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(routine.name, fontSize = 32.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 24.dp))
+            Text(routine.name, style = MaterialTheme.typography.displaySmall, modifier = Modifier.padding(top = 24.dp))
             Text(if (complete) "¡Listo! Todo marcado." else "Marca cada una:", fontSize = 20.sp)
             message?.let { Text(it, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error) }
             LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.weight(1f)) {
@@ -170,8 +171,9 @@ private fun RoutineScreen(routineId: Long, onUserResponded: () -> Unit, onClose:
                             Text(item.name, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
                             if (log != null) {
                                 Text(
-                                    (if (log.outcome == Outcome.TAKEN) "✓ Tomada" else "Hoy no la tomas") + " · ${hhmm(log.at)}",
+                                    (if (log.outcome == Outcome.TAKEN) "Tomada a las " else "Saltada hoy, a las ") + hhmm(log.at),
                                     fontSize = 18.sp,
+                                    fontWeight = FontWeight.Bold,
                                 )
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -183,7 +185,7 @@ private fun RoutineScreen(routineId: Long, onUserResponded: () -> Unit, onClose:
                                 Button(onClick = { onMark(Outcome.TAKEN) }, modifier = Modifier.weight(1f).height(60.dp)) {
                                     Text("Tomada", fontSize = 20.sp)
                                 }
-                                OutlinedButton(onClick = { onMark(Outcome.SKIPPED) }, modifier = Modifier.weight(1f).height(60.dp)) {
+                                OutlinedButton(onClick = { onMark(Outcome.SKIPPED) }, border = BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface), modifier = Modifier.weight(1f).height(60.dp)) {
                                     Text("Hoy no la tomo", fontSize = 17.sp)
                                 }
                             }

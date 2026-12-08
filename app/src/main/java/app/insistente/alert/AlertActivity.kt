@@ -39,7 +39,10 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import app.insistente.app
 import app.insistente.data.TaskEntity
-import app.insistente.ui.InsistenteTheme
+import app.insistente.ui.SenalTheme
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.BorderStroke
 import app.insistente.ui.pickDateTime
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -58,7 +61,7 @@ class AlertActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         setContent {
-            InsistenteTheme {
+            SenalTheme {
                 AlertScreen(
                     onUserResponded = { stopSound() },
                     onNothingLeft = { finish() },
@@ -119,17 +122,17 @@ private fun AlertScreen(onUserResponded: () -> Unit, onNothingLeft: () -> Unit) 
         if (due.isEmpty()) onNothingLeft()
     }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.errorContainer) {
-        Column(Modifier.padding(20.dp)) {
-            Spacer(Modifier.height(24.dp))
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+        Column(Modifier.padding(horizontal = 24.dp, vertical = 20.dp)) {
+            Spacer(Modifier.height(32.dp))
             Text(
-                if (due.size == 1) "¡Es hora!" else "¡Es hora! (${due.size} tareas)",
-                fontSize = 34.sp,
-                fontWeight = FontWeight.Bold,
+                if (due.size == 1) "Te toca" else "Te tocan ${due.size}",
+                style = MaterialTheme.typography.titleLarge,
             )
-            Spacer(Modifier.height(16.dp))
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Spacer(Modifier.height(8.dp))
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(24.dp)) {
                 items(due, key = { it.id }) { task ->
+                    if (task != due.first()) HorizontalDivider(thickness = 2.dp, color = MaterialTheme.colorScheme.onSurface)
                     AlertCard(
                         task = task,
                         error = errors[task.id],
@@ -147,7 +150,7 @@ private fun AlertScreen(onUserResponded: () -> Unit, onNothingLeft: () -> Unit) 
                                 scope.launch {
                                     val fresh = context.app.db.taskDao().byId(task.id) ?: return@launch
                                     val ok = AlertActions.postpone(context, fresh, picked)
-                                    if (ok) errors.remove(task.id) else errors[task.id] = "Elige una hora futura"
+                                    if (ok) errors.remove(task.id) else errors[task.id] = "Esa hora ya pasó. Elige una más tarde."
                                 }
                             }
                         },
@@ -158,6 +161,11 @@ private fun AlertScreen(onUserResponded: () -> Unit, onNothingLeft: () -> Unit) 
     }
 }
 
+/**
+ * Una tarea que suena. El texto es lo más grande de la pantalla.
+ * "Empezar ahora" es el botón fuerte; "Ya lo hice" es más discreto a propósito,
+ * para que no se toque por reflejo solo para callar la alarma.
+ */
 @Composable
 private fun AlertCard(
     task: TaskEntity,
@@ -166,22 +174,26 @@ private fun AlertCard(
     onDone: () -> Unit,
     onPostpone: () -> Unit,
 ) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(AlertNotifier.displayText(task), fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
-            if (!task.nextStep.isNullOrBlank()) Text(task.title, fontSize = 18.sp)
-            Button(onClick = onStart, modifier = Modifier.fillMaxWidth().height(64.dp)) {
-                Text("Empezar ahora", fontSize = 22.sp)
-            }
-            Button(onClick = onDone, modifier = Modifier.fillMaxWidth().height(64.dp)) {
-                Text("Ya lo hice", fontSize = 22.sp)
-            }
-            OutlinedButton(onClick = onPostpone, modifier = Modifier.fillMaxWidth().height(64.dp)) {
-                Text("Posponer…", fontSize = 22.sp)
-            }
-            if (error != null) {
-                Text(error, color = MaterialTheme.colorScheme.error, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            }
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text(AlertNotifier.displayText(task), style = MaterialTheme.typography.displayMedium)
+        if (!task.nextStep.isNullOrBlank()) Text("Es parte de: ${task.title}", style = MaterialTheme.typography.bodyLarge)
+        Spacer(Modifier.height(4.dp))
+        Button(
+            onClick = onStart,
+            shape = MaterialTheme.shapes.large,
+            modifier = Modifier.fillMaxWidth().height(80.dp),
+        ) { Text("Empezar ahora", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold) }
+        OutlinedButton(
+            onClick = onDone,
+            shape = MaterialTheme.shapes.large,
+            border = BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface),
+            modifier = Modifier.fillMaxWidth().height(64.dp),
+        ) { Text("Ya lo hice", fontSize = 21.sp, color = MaterialTheme.colorScheme.onSurface) }
+        TextButton(onClick = onPostpone, modifier = Modifier.fillMaxWidth().height(56.dp)) {
+            Text("Posponer a otra hora…", fontSize = 19.sp, color = MaterialTheme.colorScheme.onSurface)
+        }
+        if (error != null) {
+            Text(error, color = MaterialTheme.colorScheme.error, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         }
     }
 }

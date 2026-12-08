@@ -100,16 +100,10 @@ class MainActivity : ComponentActivity() {
                             onDelete = vm::delete,
                             onDone = vm::markDone,
                             onFree = { screen = Screen.FREE },
-                            topActions = {
-                                TextButton(onClick = { screen = Screen.ROUTINES }) { Text("Rutinas", fontSize = 18.sp) }
-                                TextButton(onClick = { screen = Screen.SETTINGS }) { Text("Ajustes", fontSize = 18.sp) }
-                            },
-                            taskExtras = { t ->
-                                if (t.status != TaskStatus.TO_CONFIRM) {
-                                    TextButton(onClick = { advancing = t }) { Text("Avancé", fontSize = 16.sp) }
-                                    TextButton(onClick = { waitingTask = t }) { Text("Esperando a…", fontSize = 16.sp) }
-                                }
-                            },
+                            onAdvance = { advancing = it },
+                            onWait = { waitingTask = it },
+                            onRoutines = { screen = Screen.ROUTINES },
+                            onSettings = { screen = Screen.SETTINGS },
                         )
                         Screen.ROUTINES -> RoutineEditScreen(onBack = { screen = Screen.LIST })
                         Screen.SETTINGS -> SettingsScreen(

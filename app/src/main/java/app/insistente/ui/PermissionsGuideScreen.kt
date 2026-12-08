@@ -103,7 +103,7 @@ fun PermissionsGuideScreen(
         Modifier.fillMaxSize().padding(20.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Antes de empezar", fontSize = 30.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp))
+        Text("Antes de empezar", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(top = 16.dp))
         Text("Activa estos permisos para que la alarma no falle. Toca cada botón y vuelve aquí.", fontSize = 19.sp)
         rows.forEach { r ->
             Card(

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -35,10 +36,10 @@ fun FreeTimeScreen(tasks: List<TaskEntity>, onStart: (TaskEntity) -> Unit, onBac
     BackHandler { if (minutes != null) { minutes = null; skip = emptySet() } else onBack() }
 
     Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        TextButton(onClick = onBack) { Text("← Volver", fontSize = 18.sp) }
+        TextButton(onClick = onBack) { Text("Volver", fontSize = 18.sp) }
         val m = minutes
         if (m == null) {
-            Text("¿Cuánto tiempo tienes?", fontSize = 30.sp, fontWeight = FontWeight.Bold)
+            Text("¿Cuánto tiempo tienes?", style = MaterialTheme.typography.headlineLarge)
             timeOptions.forEach { (value, label) ->
                 Button(onClick = { minutes = value }, modifier = Modifier.fillMaxWidth().height(72.dp)) {
                     Text(label, fontSize = 24.sp)
@@ -57,7 +58,7 @@ fun FreeTimeScreen(tasks: List<TaskEntity>, onStart: (TaskEntity) -> Unit, onBac
                     Text("Ver mis tareas", fontSize = 22.sp)
                 }
             } else {
-                Text("Te sugiero:", fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                Text("Te sugiero:", style = MaterialTheme.typography.headlineLarge)
                 picks.forEach { t ->
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

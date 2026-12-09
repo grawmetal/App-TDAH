@@ -21,6 +21,11 @@ data class RoutineEntity(
     /** La toma en que se pausó (para no sonar en la siguiente por algo de la anterior). */
     val pausedDay: Long? = null,
     val enabled: Boolean = true,
+    /**
+     * La toma en que dijiste "Voy a tomarla". En esa toma, la rutina vuelve en unos minutos
+     * a preguntar "¿Ya la tomaste?" en vez de pedirte que empieces.
+     */
+    val goingSlot: Long? = null,
     /** Escalón de alarma en el que va hoy (null = no está sonando). */
     val alertLevel: String? = null,
 )

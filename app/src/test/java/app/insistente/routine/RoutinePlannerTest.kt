@@ -147,4 +147,23 @@ class RoutinePlannerTest {
         assertEquals(at(9, 20), nextRoutineAt(at(9, 9), every12, zone))
         assertEquals(at(10, 8), nextRoutineAt(at(9, 21), every12, zone))
     }
+
+    // --- "Voy a tomarla" y la pregunta ---
+
+    @Test
+    fun `despues de voy a tomarla pregunta solo en esa toma`() {
+        val morning = routineSlot(every12, at(9, 8, 5), zone)
+        val night = routineSlot(every12, at(9, 20, 5), zone)
+        val going = every12.copy(goingSlot = morning)
+        assertTrue(isConfirming(going, morning))
+        assertFalse(isConfirming(going, night))
+        assertFalse(isConfirming(every12, morning))
+    }
+
+    @Test
+    fun `ahora no puedo tiene opciones cortas`() {
+        assertEquals(listOf(5, 15, 30, 60), SNOOZE_OPTIONS)
+        assertEquals("En 5 minutos", snoozeLabel(5))
+        assertEquals("En 1 hora", snoozeLabel(60))
+    }
 }

@@ -77,6 +77,22 @@ object RoutineActions {
         }
     }
 
+    /**
+     * "Voy a tomarla": calla la rutina y en unos minutos vuelve a preguntar "¿Ya la tomaste?".
+     * También sirve para "Todavía no" en esa pregunta: otros minutos y vuelve a preguntar.
+     */
+    suspend fun goingToTake(context: Context, routine: RoutineEntity) {
+        val dao = context.app.db.routineDao()
+        val fresh = dao.byId(routine.id) ?: return
+        val slot = routineSlot(fresh, System.currentTimeMillis(), ZoneId.systemDefault())
+        val going = fresh.copy(goingSlot = slot)
+        dao.update(going)
+        RoutineReceiver.stop(context, going)
+        RoutineReceiver.scheduleRing(
+            context, routine.id, Level.NOTIFY, System.currentTimeMillis() + CONFIRM_AFTER_MINUTES * 60_000L,
+        )
+    }
+
     /** "Ahora no puedo": calla la rutina y vuelve a sonar en [minutes] minutos. */
     suspend fun snooze(context: Context, routine: RoutineEntity, minutes: Int) {
         RoutineReceiver.stop(context, routine)
@@ -183,6 +199,9 @@ private fun RoutineScreen(routineId: Long, onUserResponded: () -> Unit, onClose:
     if (routine == null || items == null || todayLogs == null || day == null) return
     val repeats = routine.everyHours > 0
     val complete = isComplete(items, todayLogs, day)
+    val confirming = isConfirming(routine, day)
+    val pendingCount = items.count { i -> todayLogs.none { it.itemId == i.id } }
+    val one = pendingCount <= 1
     LaunchedEffect(complete) {
         if (complete) { onUserResponded(); delay(1_500); onClose() }
     }
@@ -190,7 +209,14 @@ private fun RoutineScreen(routineId: Long, onUserResponded: () -> Unit, onClose:
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(routine.name, style = MaterialTheme.typography.displaySmall, modifier = Modifier.padding(top = 24.dp))
-            Text(if (complete) "¡Listo! Todo marcado." else "Marca cada una:", fontSize = 20.sp)
+            Text(
+                when {
+                    complete -> "¡Listo! Todo marcado."
+                    confirming -> if (one) "¿Ya la tomaste?" else "¿Ya las tomaste? Marca cada una:"
+                    else -> "Te toca:"
+                },
+                style = MaterialTheme.typography.titleLarge,
+            )
             message?.let { Text(it, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error) }
             LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.weight(1f)) {
                 items(items, key = { it.id }) { item ->
@@ -205,20 +231,47 @@ private fun RoutineScreen(routineId: Long, onUserResponded: () -> Unit, onClose:
                                     fontWeight = FontWeight.Bold,
                                 )
                             }
-                            Button(
-                                onClick = {
-                                    onUserResponded()
-                                    scope.launch { message = RoutineActions.mark(context, item, Outcome.TAKEN) }
-                                },
-                                modifier = Modifier.fillMaxWidth().height(64.dp),
-                            ) { Text("Tomada", fontSize = 22.sp) }
+                            // Primero "Voy a tomarla" (abajo); la marca llega después, con la pregunta.
+                            if (confirming && log == null) {
+                                Button(
+                                    onClick = {
+                                        onUserResponded()
+                                        scope.launch { message = RoutineActions.mark(context, item, Outcome.TAKEN) }
+                                    },
+                                    modifier = Modifier.fillMaxWidth().height(64.dp),
+                                ) { Text("Sí, ya la tomé", fontSize = 22.sp) }
+                            }
                             // Saltar es discreto y pide confirmación: no se toca por nervios.
-                            TextButton(onClick = { onUserResponded(); skipping = item }) {
+                            if (log == null) TextButton(onClick = { onUserResponded(); skipping = item }) {
                                 Text(if (repeats) "Esta vez no la tomo…" else "Hoy no la tomo…", fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
                 }
+            }
+            if (!complete && !confirming) {
+                Button(
+                    onClick = {
+                        onUserResponded()
+                        scope.launch { RoutineActions.goingToTake(context, routine); onClose() }
+                    },
+                    shape = MaterialTheme.shapes.large,
+                    modifier = Modifier.fillMaxWidth().height(80.dp),
+                ) { Text(if (one) "Voy a tomarla" else "Voy a tomarlas", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold) }
+                Text(
+                    "En $CONFIRM_AFTER_MINUTES minutos te pregunto si ya la${if (one) "" else "s"} tomaste.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            if (!complete && confirming) {
+                OutlinedButton(
+                    onClick = {
+                        onUserResponded()
+                        scope.launch { RoutineActions.goingToTake(context, routine); onClose() }
+                    },
+                    border = BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface),
+                    modifier = Modifier.fillMaxWidth().height(64.dp),
+                ) { Text("Todavía no, pregúntame en $CONFIRM_AFTER_MINUTES min", fontSize = 19.sp, color = MaterialTheme.colorScheme.onSurface) }
             }
             if (!complete) {
                 OutlinedButton(
@@ -254,7 +307,7 @@ private fun RoutineScreen(routineId: Long, onUserResponded: () -> Unit, onClose:
             title = { Text("¿Cuándo te lo recuerdo?") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    listOf(30 to "En 30 minutos", 60 to "En 1 hora").forEach { (min, label) ->
+                    SNOOZE_OPTIONS.map { it to snoozeLabel(it) }.forEach { (min, label) ->
                         Button(
                             onClick = {
                                 snoozing = false

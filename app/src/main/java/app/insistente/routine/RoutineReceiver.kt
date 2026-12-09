@@ -81,7 +81,7 @@ class RoutineReceiver : BroadcastReceiver() {
                 return
             }
             dao.update(r.copy(alertLevel = level.name))
-            show(context, r, pending.size, level)
+            show(context, r, pending.size, level, isConfirming(r, slot))
             val intensity = context.app.settingsStore.settings.first().intensity
             val next = EscalationPlanner.next(intensity, level) ?: return
             scheduleRing(context, id, next.level, System.currentTimeMillis() + next.delayMs)
@@ -130,7 +130,7 @@ class RoutineReceiver : BroadcastReceiver() {
 
         private fun notificationId(id: Long) = 1000 + id.toInt()
 
-        private suspend fun show(context: Context, r: RoutineEntity, pendingCount: Int, level: Level) {
+        private suspend fun show(context: Context, r: RoutineEntity, pendingCount: Int, level: Level, confirming: Boolean) {
             val open = Intent(context, RoutineActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 .putExtra(EXTRA_ROUTINE_ID, r.id)
@@ -146,7 +146,14 @@ class RoutineReceiver : BroadcastReceiver() {
             val b = NotificationCompat.Builder(context, if (loud) AlertNotifier.loudChannel(context) else AlertNotifier.CH_NOTIFY)
                 .setSmallIcon(R.drawable.ic_notify)
                 .setContentTitle(r.name)
-                .setContentText(if (pendingCount == 1) "Falta 1 por marcar" else "Faltan $pendingCount por marcar")
+                .setContentText(
+                    when {
+                        confirming && pendingCount == 1 -> "¿Ya la tomaste?"
+                        confirming -> "¿Ya las tomaste?"
+                        pendingCount == 1 -> "Falta 1 por marcar"
+                        else -> "Faltan $pendingCount por marcar"
+                    },
+                )
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
                 .setPriority(NotificationCompat.PRIORITY_MAX)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)

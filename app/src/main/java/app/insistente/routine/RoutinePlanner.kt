@@ -52,6 +52,22 @@ fun routineSlot(r: RoutineEntity, nowMs: Long, zone: ZoneId): Long {
 fun nextRoutineAt(nowMs: Long, r: RoutineEntity, zone: ZoneId): Long =
     routineTimes(r).minOf { app.insistente.morning.nextDailyAt(nowMs, it / 60, it % 60, zone) }
 
+/** Después de "Voy a tomarla", a los cuántos minutos te pregunta "¿Ya la tomaste?". */
+const val CONFIRM_AFTER_MINUTES = 5
+
+/** Opciones de "Ahora no puedo", en minutos. */
+val SNOOZE_OPTIONS = listOf(5, 15, 30, 60)
+
+/** ¿Ya dijiste "Voy a tomarla" en esta toma? Entonces toca preguntar si ya la tomaste. */
+fun isConfirming(r: RoutineEntity, slot: Long): Boolean = r.goingSlot == slot
+
+/** "En 5 minutos", "En 1 hora" */
+fun snoozeLabel(minutes: Int): String = when {
+    minutes == 60 -> "En 1 hora"
+    minutes % 60 == 0 -> "En ${minutes / 60} horas"
+    else -> "En $minutes minutos"
+}
+
 fun pendingItems(items: List<RoutineItem>, logs: List<RoutineLog>, day: Long): List<RoutineItem> {
     val handled = logs.filter { it.routineDay == day }.map { it.itemId }.toSet()
     return items.filter { it.id !in handled }

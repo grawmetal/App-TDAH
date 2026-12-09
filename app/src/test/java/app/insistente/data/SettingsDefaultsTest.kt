@@ -11,5 +11,6 @@ class SettingsDefaultsTest {
         assertEquals(10, s.verifyMinutes)
         assertEquals(2, s.nudgeEveryDays)
         assertEquals(false, s.nightSummary)
+        assertEquals(true, s.holdToConfirm)
     }
 }

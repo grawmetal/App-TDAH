@@ -1,6 +1,5 @@
 package app.insistente.verify
 
-import android.net.Uri
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -33,6 +32,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -68,13 +68,21 @@ private fun VerifyScreen(onNothingLeft: () -> Unit) {
     // La tarea muy importante que está esperando su foto.
     var needsProof by remember { mutableStateOf<TaskEntity?>(null) }
     var askExtra by remember { mutableStateOf<TaskEntity?>(null) }
-    var pendingPhoto by remember { mutableStateOf<Pair<TaskEntity, Uri>?>(null) }
+    // Se guarda aunque Android cierre la app mientras la cámara está abierta.
+    var photoTaskId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var photoUri by rememberSaveable { mutableStateOf<String?>(null) }
+    var cameraError by remember { mutableStateOf(false) }
 
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
-        val p = pendingPhoto
-        pendingPhoto = null
-        if (ok && p != null) {
-            scope.launch { VerifyActions.yes(context, p.first, p.second.toString()) }
+        val id = photoTaskId
+        val uri = photoUri
+        photoTaskId = null
+        photoUri = null
+        if (ok && id != null && uri != null) {
+            scope.launch {
+                val fresh = context.app.db.taskDao().byId(id) ?: return@launch
+                VerifyActions.yes(context, fresh, uri)
+            }
             needsProof = null
         }
     }
@@ -95,11 +103,14 @@ private fun VerifyScreen(onNothingLeft: () -> Unit) {
                             Text(task.title, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
                             if (needsProof?.id == task.id) {
                                 Text("Esta es muy importante. Toma una foto como prueba.", fontSize = 19.sp)
+                                if (cameraError) Text("No se pudo abrir la cámara.", fontSize = 17.sp, fontWeight = FontWeight.Bold)
                                 Button(
                                     onClick = {
                                         val uri = ProofCapture.newPhotoUri(context, task.id)
-                                        pendingPhoto = task to uri
-                                        camera.launch(uri)
+                                        photoTaskId = task.id
+                                        photoUri = uri.toString()
+                                        // Sin app de cámara: queda la opción "No puedo tomar foto".
+                                        cameraError = runCatching { camera.launch(uri) }.isFailure
                                     },
                                     modifier = Modifier.fillMaxWidth().height(64.dp),
                                 ) { Text("Tomar foto", fontSize = 22.sp) }

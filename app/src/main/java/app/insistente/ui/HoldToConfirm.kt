@@ -34,10 +34,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.insistente.app
+import androidx.compose.runtime.collectAsState
 import kotlinx.coroutines.launch
 
 /**
- * Botón que hay que mantener oprimido [holdMs] (15 s) para confirmar.
+ * Botón que hay que mantener oprimido [holdMs] (10 s) para confirmar.
  * Si sueltas antes, no pasa nada: tiempo para pensarlo y arrepentirte.
  */
 @Composable
@@ -93,7 +95,7 @@ fun HoldToConfirm(
             when {
                 done -> "Listo"
                 holding -> "Sigue oprimiendo… ${holdSecondsLeft(progress.value, holdMs)} s"
-                else -> "Mantén oprimido 15 segundos"
+                else -> "Mantén oprimido ${holdMs / 1000} segundos"
             },
             fontSize = 21.sp,
             fontWeight = FontWeight.Bold,
@@ -101,6 +103,14 @@ fun HoldToConfirm(
             color = if (progress.value > 0.5f) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
         )
     }
+}
+
+/** ¿Está activado "mantener oprimido para confirmar" en Ajustes? */
+@Composable
+fun rememberHoldToConfirm(): Boolean {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val settings by remember { context.app.settingsStore.settings }.collectAsState(initial = null)
+    return settings?.holdToConfirm ?: true
 }
 
 /** Paso de confirmación de "Ya lo hice": explica, pide mantener oprimido y deja arrepentirse. */

@@ -23,6 +23,8 @@ abstract class AppDatabase : RoomDatabase() {
 
     companion object {
         fun build(context: Context): AppDatabase =
-            Room.databaseBuilder(context, AppDatabase::class.java, "insistente.db").build()
+            Room.databaseBuilder(DirectBoot.databaseContext(context, NAME), AppDatabase::class.java, NAME).build()
+
+        const val NAME = "insistente.db"
     }
 }

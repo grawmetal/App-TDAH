@@ -6,14 +6,22 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-private val Context.dataStore by preferencesDataStore(name = "settings")
+/**
+ * Guarda los ajustes en el teléfono.
+ * Se guardan en la zona que se puede leer antes de desbloquear, para que las alarmas
+ * suenen aunque el teléfono se haya reiniciado y no lo hayas desbloqueado.
+ * Debe existir UNA sola instancia (la de InsistenteApp).
+ */
+class SettingsStore(context: Context) {
+    private val dataStore: DataStore<Preferences> = PreferenceDataStoreFactory.create(
+        produceFile = { DirectBoot.settingsFile(context) },
+    )
 
-/** Guarda los ajustes en el teléfono. */
-class SettingsStore(private val context: Context) {
     private object Keys {
         val intensity = stringPreferencesKey("intensity")
         val morningHour = intPreferencesKey("morningHour")
@@ -22,18 +30,20 @@ class SettingsStore(private val context: Context) {
         val nudgeEveryDays = intPreferencesKey("nudgeEveryDays")
         val nightSummary = booleanPreferencesKey("nightSummary")
         val homeSsid = stringPreferencesKey("homeSsid")
+        val holdToConfirm = booleanPreferencesKey("holdToConfirm")
     }
 
-    val settings: Flow<Settings> = context.dataStore.data.map { it.toSettings() }
+    val settings: Flow<Settings> = dataStore.data.map { it.toSettings() }
 
     suspend fun update(s: Settings) {
-        context.dataStore.edit { p ->
+        dataStore.edit { p ->
             p[Keys.intensity] = s.intensity.name
             p[Keys.morningHour] = s.morningHour
             p[Keys.morningMinute] = s.morningMinute
             p[Keys.verifyMinutes] = s.verifyMinutes
             p[Keys.nudgeEveryDays] = s.nudgeEveryDays
             p[Keys.nightSummary] = s.nightSummary
+            p[Keys.holdToConfirm] = s.holdToConfirm
             if (s.homeSsid == null) p.remove(Keys.homeSsid) else p[Keys.homeSsid] = s.homeSsid
         }
     }
@@ -48,6 +58,7 @@ class SettingsStore(private val context: Context) {
             nudgeEveryDays = this[Keys.nudgeEveryDays] ?: d.nudgeEveryDays,
             nightSummary = this[Keys.nightSummary] ?: d.nightSummary,
             homeSsid = this[Keys.homeSsid],
+            holdToConfirm = this[Keys.holdToConfirm] ?: d.holdToConfirm,
         )
     }
 }

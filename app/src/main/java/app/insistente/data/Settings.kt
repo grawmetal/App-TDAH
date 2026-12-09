@@ -9,4 +9,6 @@ data class Settings(
     val nudgeEveryDays: Int = 2,
     val nightSummary: Boolean = false,
     val homeSsid: String? = null,
+    /** "Ya lo hice" pide mantener oprimido unos segundos para confirmar. */
+    val holdToConfirm: Boolean = true,
 )

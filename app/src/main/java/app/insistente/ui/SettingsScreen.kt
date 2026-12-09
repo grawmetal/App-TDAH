@@ -104,6 +104,14 @@ fun SettingsScreen(onBack: () -> Unit, onPermissions: () -> Unit) {
             Switch(checked = s.nightSummary, onCheckedChange = { save(s.copy(nightSummary = it)) })
         }
 
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Confirmar \"Ya lo hice\" manteniendo oprimido", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                Text("Hay que dejar el dedo 10 segundos. Te da tiempo de pensarlo.", fontSize = 16.sp)
+            }
+            Switch(checked = s.holdToConfirm, onCheckedChange = { save(s.copy(holdToConfirm = it)) })
+        }
+
         OutlinedButton(onClick = onPermissions) { Text("Revisar permisos", fontSize = 18.sp) }
     }
 }

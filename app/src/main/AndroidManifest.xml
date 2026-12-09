@@ -46,6 +46,7 @@
 
         <activity
             android:name=".alert.AlertActivity"
+            android:directBootAware="true"
             android:exported="false"
             android:excludeFromRecents="true"
             android:launchMode="singleTask"
@@ -55,6 +56,7 @@
 
         <activity
             android:name=".verify.VerifyActivity"
+            android:directBootAware="true"
             android:exported="false"
             android:excludeFromRecents="true"
             android:launchMode="singleTask"
@@ -64,6 +66,7 @@
 
         <activity
             android:name=".morning.MorningActivity"
+            android:directBootAware="true"
             android:exported="false"
             android:excludeFromRecents="true"
             android:launchMode="singleTask"
@@ -73,6 +76,7 @@
 
         <receiver
             android:name=".morning.MorningReceiver"
+            android:directBootAware="true"
             android:exported="false" />
 
         <activity
@@ -84,10 +88,12 @@
 
         <receiver
             android:name=".waiting.FollowUpReceiver"
+            android:directBootAware="true"
             android:exported="false" />
 
         <activity
             android:name=".routine.RoutineActivity"
+            android:directBootAware="true"
             android:exported="false"
             android:excludeFromRecents="true"
             android:launchMode="singleTask"
@@ -97,14 +103,17 @@
 
         <receiver
             android:name=".routine.RoutineReceiver"
+            android:directBootAware="true"
             android:exported="false" />
 
         <receiver
             android:name=".routine.WifiReceiver"
+            android:directBootAware="true"
             android:exported="false" />
 
         <receiver
             android:name=".verify.VerifyReceiver"
+            android:directBootAware="true"
             android:exported="false" />
 
         <provider
@@ -119,13 +128,18 @@
 
         <receiver
             android:name=".alarm.AlarmReceiver"
+            android:directBootAware="true"
             android:exported="false" />
 
         <receiver
             android:name=".alarm.BootReceiver"
+            android:directBootAware="true"
             android:exported="true">
             <intent-filter>
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>

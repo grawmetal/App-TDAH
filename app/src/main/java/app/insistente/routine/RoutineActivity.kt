@@ -45,17 +45,22 @@ import app.insistente.ui.SenalTheme
 import androidx.compose.foundation.BorderStroke
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 object RoutineActions {
     /** Marca un elemento. Devuelve el aviso a mostrar si ya estaba marcado hoy. */
-    suspend fun mark(context: Context, item: RoutineItem, outcome: Outcome): String? {
+    /** Un solo marcado a la vez: un doble toque rápido no guarda dos veces. */
+    private val markLock = Mutex()
+
+    suspend fun mark(context: Context, item: RoutineItem, outcome: Outcome): String? = markLock.withLock {
         val dao = context.app.db.routineDao()
         val now = System.currentTimeMillis()
         val day = routineDay(now, ZoneId.systemDefault())
-        return when (val r = markItem(item, outcome, dao.logs(day), day, now)) {
+        when (val r = markItem(item, outcome, dao.logs(day), day, now)) {
             is MarkResult.Marked -> {
                 dao.insertLog(r.log)
                 val routine = dao.byId(item.routineId)

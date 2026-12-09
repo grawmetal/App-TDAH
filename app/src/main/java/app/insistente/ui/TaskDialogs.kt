@@ -55,7 +55,10 @@ fun WaitDialog(task: TaskEntity, onDismiss: () -> Unit, onSave: (who: String, fo
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(who, { who = it }, label = { Text("¿A quién?") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Text("¿Cuándo te pregunto si ya respondió?", fontSize = 17.sp)
-                OutlinedButton(onClick = { pickDateTime(context, at) { if (it > System.currentTimeMillis()) at = it } }) {
+                OutlinedButton(onClick = { pickDateTime(context, at) {
+                    if (it > System.currentTimeMillis()) at = it
+                    else android.widget.Toast.makeText(context, "Esa hora ya pasó. Elige una más tarde.", android.widget.Toast.LENGTH_LONG).show()
+                } }) {
                     Text(formatWhen(at), fontSize = 17.sp)
                 }
             }

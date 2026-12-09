@@ -62,6 +62,7 @@ fun TaskListScreen(
     var creating by remember { mutableStateOf(false) }
     var toDelete by remember { mutableStateOf<TaskEntity?>(null) }
     var confirmingDone by remember { mutableStateOf<TaskEntity?>(null) }
+    val holdToConfirm = rememberHoldToConfirm()
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -117,7 +118,7 @@ fun TaskListScreen(
                 items(tasks, key = { it.id }) { t ->
                     TaskCard(
                         t,
-                        onDone = { confirmingDone = t },
+                        onDone = { if (holdToConfirm) confirmingDone = t else onDone(t) },
                         onDelete = { toDelete = t },
                         onAdvance = { onAdvance(t) },
                         onWait = { onWait(t) },

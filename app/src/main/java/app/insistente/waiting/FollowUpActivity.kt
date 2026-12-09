@@ -107,6 +107,8 @@ private fun FollowUpScreen(onNothingLeft: () -> Unit) {
                                     pickDateTime(context, System.currentTimeMillis() + 24 * 60 * 60_000L) { at ->
                                         if (at > System.currentTimeMillis()) {
                                             scope.launch { FollowUpActions.answer(context, task, false, at) }
+                                        } else {
+                                            android.widget.Toast.makeText(context, "Esa hora ya pasó. Elige una más tarde.", android.widget.Toast.LENGTH_LONG).show()
                                         }
                                     }
                                 }) { Text("Elegir otro día", fontSize = 18.sp) }

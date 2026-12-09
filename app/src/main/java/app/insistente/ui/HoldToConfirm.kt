@@ -116,10 +116,17 @@ fun rememberHoldToConfirm(): Boolean {
 /** Paso de confirmación de "Ya lo hice": explica, pide mantener oprimido y deja arrepentirse. */
 @Composable
 fun ConfirmDoneStep(title: String, onConfirmed: () -> Unit, onCancel: () -> Unit) {
+    // Con el teléfono bloqueado se confirma deslizando: evita toques accidentales.
+    val locked = rememberIsLocked()
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("¿De verdad hiciste \"$title\"?", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-        Text("Para confirmarlo, mantén oprimido el botón. Si te arrepientes, suéltalo.", fontSize = 17.sp)
-        HoldToConfirm(onConfirmed = onConfirmed)
+        if (locked) {
+            Text("Para confirmarlo, desliza el círculo hasta el final.", fontSize = 17.sp)
+            SwipeToConfirm(label = "Desliza para confirmar", onConfirmed = onConfirmed)
+        } else {
+            Text("Para confirmarlo, mantén oprimido el botón. Si te arrepientes, suéltalo.", fontSize = 17.sp)
+            HoldToConfirm(onConfirmed = onConfirmed)
+        }
         TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) {
             Text("Me arrepentí, todavía no", fontSize = 18.sp, color = MaterialTheme.colorScheme.onSurface)
         }

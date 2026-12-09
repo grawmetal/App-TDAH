@@ -41,6 +41,8 @@ import androidx.compose.ui.unit.sp
 import app.insistente.app
 import app.insistente.data.TaskEntity
 import app.insistente.ui.InsistenteTheme
+import app.insistente.ui.SwipeToConfirm
+import app.insistente.ui.rememberIsLocked
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -67,6 +69,7 @@ private fun VerifyScreen(onNothingLeft: () -> Unit) {
     }
     // La tarea muy importante que está esperando su foto.
     var needsProof by remember { mutableStateOf<TaskEntity?>(null) }
+    val locked = rememberIsLocked()
     var askExtra by remember { mutableStateOf<TaskEntity?>(null) }
     // Se guarda aunque Android cierre la app mientras la cámara está abierta.
     var photoTaskId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -116,11 +119,15 @@ private fun VerifyScreen(onNothingLeft: () -> Unit) {
                                 ) { Text("Tomar foto", fontSize = 22.sp) }
                                 TextButton(onClick = { askExtra = task }) { Text("No puedo tomar foto", fontSize = 17.sp) }
                             } else {
-                                Button(
-                                    onClick = {
-                                        if (canClose(task)) scope.launch { VerifyActions.yes(context, task) }
-                                        else needsProof = task
-                                    },
+                                val sayYes = {
+                                    if (canClose(task)) scope.launch { VerifyActions.yes(context, task) }
+                                    else needsProof = task
+                                    Unit
+                                }
+                                // Bloqueado: se desliza, para que un toque accidental no confirme.
+                                if (locked) SwipeToConfirm(label = "Desliza: sí, lo hice", onConfirmed = sayYes)
+                                else Button(
+                                    onClick = sayYes,
                                     modifier = Modifier.fillMaxWidth().height(64.dp),
                                 ) { Text("Sí, lo hice", fontSize = 22.sp) }
                                 OutlinedButton(

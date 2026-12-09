@@ -31,6 +31,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import app.insistente.ui.ConfirmDoneStep
 import app.insistente.ui.rememberHoldToConfirm
+import app.insistente.ui.rememberIsLocked
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -189,6 +190,7 @@ private fun AlertCard(
     // "Ya lo hice" no cierra al tocarlo: abre un paso donde hay que mantener oprimido 15 segundos.
     var confirming by remember { mutableStateOf(false) }
     val holdToConfirm = rememberHoldToConfirm()
+    val locked = rememberIsLocked()
     Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text(AlertNotifier.displayText(task), style = MaterialTheme.typography.displayMedium)
         if (!task.nextStep.isNullOrBlank()) Text("Es parte de: ${task.title}", style = MaterialTheme.typography.bodyLarge)
@@ -208,7 +210,8 @@ private fun AlertCard(
             OutlinedButton(
                 onClick = {
                     onAskDone()
-                    if (holdToConfirm) confirming = true else onDone()
+                    // Bloqueado: siempre pide deslizar, aunque "mantener oprimido" esté apagado.
+                    if (holdToConfirm || locked) confirming = true else onDone()
                 },
                 shape = MaterialTheme.shapes.large,
                 border = BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface),

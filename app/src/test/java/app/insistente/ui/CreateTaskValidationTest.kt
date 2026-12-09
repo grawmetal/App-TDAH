@@ -31,3 +31,14 @@ class HoldToConfirmTest {
         org.junit.Assert.assertEquals(10_000L, HOLD_TO_CONFIRM_MS)
     }
 }
+
+class SwipeToConfirmTest {
+    @Test
+    fun needs_almost_full_swipe() {
+        org.junit.Assert.assertFalse(swipeConfirmed(0f, 300f))
+        org.junit.Assert.assertFalse(swipeConfirmed(200f, 300f))
+        org.junit.Assert.assertTrue(swipeConfirmed(270f, 300f))
+        org.junit.Assert.assertTrue(swipeConfirmed(300f, 300f))
+        org.junit.Assert.assertFalse(swipeConfirmed(10f, 0f))
+    }
+}

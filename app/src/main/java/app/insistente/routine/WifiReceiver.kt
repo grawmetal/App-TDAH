@@ -26,10 +26,11 @@ class WifiReceiver : BroadcastReceiver() {
                 var ssid = HomeWifi.currentSsid(context)
                 if (ssid == null) { delay(3_000); ssid = HomeWifi.currentSsid(context) }
                 val atHome = ssid == home
-                val today = routineDay(System.currentTimeMillis(), ZoneId.systemDefault())
+                val now = System.currentTimeMillis()
                 for (r in paused) {
-                    // Si ya empezó otro día de rutina, lo de ayer ya no suena.
-                    val count = if (r.pausedDay == today) pendingItems(dao.items(r.id), dao.logs(today), today).size else 0
+                    // Si ya empezó otra toma (u otro día), lo de la anterior ya no suena.
+                    val slot = routineSlot(r, now, ZoneId.systemDefault())
+                    val count = if (r.pausedDay == slot) pendingItems(dao.items(r.id), dao.logs(slot), slot).size else 0
                     val (action, updated) = onWifiConnected(r, atHome, count)
                     if (updated != r) dao.update(updated.copy(pausedDay = if (updated.pausedUntilHome) r.pausedDay else null))
                     if (action == WifiAction.RING) RoutineReceiver.ring(context, r.id, Level.FULLSCREEN)

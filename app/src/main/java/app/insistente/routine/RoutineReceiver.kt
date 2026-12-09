@@ -15,7 +15,6 @@ import app.insistente.alarm.EscalationPlanner
 import app.insistente.alarm.Level
 import app.insistente.alert.AlertNotifier
 import app.insistente.app
-import app.insistente.morning.nextDailyAt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -54,7 +53,7 @@ class RoutineReceiver : BroadcastReceiver() {
         }
     }
 
-    /** Llegó la hora de la rutina: empieza un día nuevo (sin pausa) y suena. */
+    /** Llegó la hora de la rutina: empieza una toma nueva (sin pausa) y suena. */
     private suspend fun onDaily(context: Context, id: Long) {
         val dao = context.app.db.routineDao()
         val r = dao.byId(id) ?: return
@@ -75,8 +74,8 @@ class RoutineReceiver : BroadcastReceiver() {
         suspend fun ring(context: Context, id: Long, level: Level) {
             val dao = context.app.db.routineDao()
             val r = dao.byId(id) ?: return
-            val day = routineDay(System.currentTimeMillis(), ZoneId.systemDefault())
-            val pending = pendingItems(dao.items(id), dao.logs(day), day)
+            val slot = routineSlot(r, System.currentTimeMillis(), ZoneId.systemDefault())
+            val pending = pendingItems(dao.items(id), dao.logs(slot), slot)
             if (!r.enabled || r.pausedUntilHome || pending.isEmpty()) {
                 stop(context, r)
                 return
@@ -100,7 +99,7 @@ class RoutineReceiver : BroadcastReceiver() {
             val pi = s.broadcast(RoutineReceiver::class.java, ACTION_DAILY, "routine-daily/${r.id}") {
                 putExtra(EXTRA_ROUTINE_ID, r.id)
             }
-            if (r.enabled) s.setExact(nextDailyAt(System.currentTimeMillis(), r.hour, r.minute, ZoneId.systemDefault()), pi)
+            if (r.enabled) s.setExact(nextRoutineAt(System.currentTimeMillis(), r, ZoneId.systemDefault()), pi)
             else s.cancelIntent(pi)
         }
 

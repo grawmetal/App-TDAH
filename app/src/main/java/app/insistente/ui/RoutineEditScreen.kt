@@ -15,6 +15,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.RadioButton
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.Role
+import app.insistente.routine.REPEAT_OPTIONS
+import app.insistente.routine.routineTimesText
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.MaterialTheme
@@ -69,7 +75,7 @@ fun RoutineEditScreen(onBack: () -> Unit) {
                 Column(Modifier.padding(16.dp)) {
                     Text(r.name, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
                     val names = items.filter { it.routineId == r.id }.joinToString(", ") { it.name }
-                    Text("A las %02d:%02d".format(r.hour, r.minute), fontSize = 17.sp)
+                    Text("A las " + routineTimesText(r), fontSize = 17.sp)
                     Text(names, fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (r.pausedUntilHome) Text("En pausa hasta que llegues a casa", fontSize = 17.sp)
                     TextButton(onClick = { editing = r }) { Text("Editar", fontSize = 17.sp) }
@@ -89,6 +95,7 @@ private fun RoutineEditor(routine: RoutineEntity?, initialItems: List<String>, o
     var name by remember { mutableStateOf(routine?.name ?: "") }
     var hour by remember { mutableStateOf(routine?.hour ?: 21) }
     var minute by remember { mutableStateOf(routine?.minute ?: 0) }
+    var everyHours by remember { mutableStateOf(routine?.everyHours ?: 0) }
     var canPause by remember { mutableStateOf(routine?.canPauseNotHome ?: false) }
     val itemNames = remember { mutableStateListOf<String>().apply { addAll(initialItems) } }
     var newItem by remember { mutableStateOf("") }
@@ -103,7 +110,28 @@ private fun RoutineEditor(routine: RoutineEntity?, initialItems: List<String>, o
         OutlinedTextField(name, { name = it }, label = { Text("Nombre (ej. Medicinas de la noche)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         OutlinedButton(onClick = {
             TimePickerDialog(context, { _, h, m -> hour = h; minute = m }, hour, minute, DateFormat.is24HourFormat(context)).show()
-        }) { Text("Hora: %02d:%02d".format(hour, minute), fontSize = 19.sp) }
+        }) { Text((if (everyHours > 0) "Primera toma: " else "Hora: ") + "%02d:%02d".format(hour, minute), fontSize = 19.sp) }
+
+        // Una medicina cada 12 horas es una sola rutina que se repite, no dos.
+        Text("¿Cada cuánto suena?", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        Column(Modifier.selectableGroup()) {
+            REPEAT_OPTIONS.forEach { h ->
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                        .selectable(selected = everyHours == h, onClick = { everyHours = h }, role = Role.RadioButton),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(selected = everyHours == h, onClick = null)
+                    Text(if (h == 0) "Una vez al día" else "Cada $h horas", fontSize = 18.sp, modifier = Modifier.padding(start = 12.dp))
+                }
+            }
+        }
+        if (everyHours > 0) {
+            val preview = RoutineEntity(name = "", hour = hour, minute = minute, everyHours = everyHours)
+            Text("Sonará todos los días a las ${routineTimesText(preview)}.", fontSize = 17.sp)
+        }
 
         Text("Elementos", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
         itemNames.forEachIndexed { i, n ->
@@ -134,7 +162,7 @@ private fun RoutineEditor(routine: RoutineEntity?, initialItems: List<String>, o
             onClick = {
                 scope.launch {
                     val base = routine ?: RoutineEntity(name = "", hour = 0, minute = 0)
-                    val toSave = base.copy(name = name.trim(), hour = hour, minute = minute, canPauseNotHome = canPause)
+                    val toSave = base.copy(name = name.trim(), hour = hour, minute = minute, everyHours = everyHours, canPauseNotHome = canPause)
                     val names = (itemNames + listOfNotNull(newItem.trim().ifEmpty { null }))
                     val id = context.app.db.routineDao().save(toSave, names)
                     RoutineReceiver.scheduleDaily(context, toSave.copy(id = id))

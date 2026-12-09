@@ -1,6 +1,7 @@
 package app.insistente.routine
 
 import java.time.Instant
+import java.time.LocalTime
 import java.time.ZoneId
 
 /** El "día" de una rutina termina a las 4:00 am: lo que marcas a la 1:00 am cuenta para el día anterior. */
@@ -8,6 +9,48 @@ const val ROUTINE_DAY_STARTS_AT_HOUR = 4L
 
 fun routineDay(nowMs: Long, zone: ZoneId): Long =
     Instant.ofEpochMilli(nowMs).atZone(zone).minusHours(ROUTINE_DAY_STARTS_AT_HOUR).toLocalDate().toEpochDay()
+
+/** Opciones de repetición que se ofrecen al crear una rutina (horas). 0 = una vez al día. */
+val REPEAT_OPTIONS = listOf(0, 12, 8, 6, 4)
+
+/** Se puede marcar una toma hasta esta cantidad de minutos antes de su hora. */
+const val EARLY_MARK_MINUTES = 60L
+
+/** Las horas del día en que suena, en minutos desde medianoche. Ej.: 8:00 cada 12 h → [480, 1200]. */
+fun routineTimes(hour: Int, minute: Int, everyHours: Int): List<Int> {
+    val start = hour * 60 + minute
+    if (everyHours <= 0) return listOf(start)
+    return (0 until 24 / everyHours.coerceAtMost(24)).map { (start + it * everyHours * 60) % (24 * 60) }.sorted()
+}
+
+fun routineTimes(r: RoutineEntity) = routineTimes(r.hour, r.minute, r.everyHours)
+
+/** "08:00 y 20:00" */
+fun routineTimesText(r: RoutineEntity): String {
+    val t = routineTimes(r).map { "%02d:%02d".format(it / 60, it % 60) }
+    return if (t.size == 1) t[0] else t.dropLast(1).joinToString(", ") + " y " + t.last()
+}
+
+/**
+ * La toma que toca ahora. Una vez al día: el día de rutina (como siempre).
+ * Si se repite: la última toma que ya empezó (o que empieza en menos de una hora),
+ * guardada como minuto desde 1970. Así cada toma tiene sus propias marcas.
+ */
+fun routineSlot(r: RoutineEntity, nowMs: Long, zone: ZoneId): Long {
+    if (r.everyHours <= 0) return routineDay(nowMs, zone)
+    val shifted = Instant.ofEpochMilli(nowMs).atZone(zone).plusMinutes(EARLY_MARK_MINUTES)
+    val today = shifted.toLocalDate()
+    val times = routineTimes(r)
+    val candidates = listOf(today.minusDays(1), today).flatMap { d ->
+        times.map { d.atTime(LocalTime.of(it / 60, it % 60)).atZone(zone) }
+    }
+    val slot = candidates.filter { !it.isAfter(shifted) }.maxBy { it.toInstant() }
+    return slot.toInstant().toEpochMilli() / 60_000
+}
+
+/** La próxima vez que debe sonar la rutina (la más cercana de sus horas). */
+fun nextRoutineAt(nowMs: Long, r: RoutineEntity, zone: ZoneId): Long =
+    routineTimes(r).minOf { app.insistente.morning.nextDailyAt(nowMs, it / 60, it % 60, zone) }
 
 fun pendingItems(items: List<RoutineItem>, logs: List<RoutineLog>, day: Long): List<RoutineItem> {
     val handled = logs.filter { it.routineDay == day }.map { it.itemId }.toSet()

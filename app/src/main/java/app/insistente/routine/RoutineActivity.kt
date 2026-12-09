@@ -62,17 +62,18 @@ object RoutineActions {
     suspend fun mark(context: Context, item: RoutineItem, outcome: Outcome): String? = markLock.withLock {
         val dao = context.app.db.routineDao()
         val now = System.currentTimeMillis()
-        val day = routineDay(now, ZoneId.systemDefault())
+        val routine = dao.byId(item.routineId) ?: return@withLock null
+        val day = routineSlot(routine, now, ZoneId.systemDefault())
         when (val r = markItem(item, outcome, dao.logs(day), day, now)) {
             is MarkResult.Marked -> {
                 dao.insertLog(r.log)
-                val routine = dao.byId(item.routineId)
-                if (routine != null && isComplete(dao.items(routine.id), dao.logs(day), day)) {
+                if (isComplete(dao.items(routine.id), dao.logs(day), day)) {
                     RoutineReceiver.stop(context, routine)
                 }
                 null
             }
-            is MarkResult.AlreadyMarked -> "Ya la marcaste hoy a las ${hhmm(r.at)}"
+            is MarkResult.AlreadyMarked ->
+                (if (routine.everyHours > 0) "Ya la marcaste en esta toma, a las " else "Ya la marcaste hoy a las ") + hhmm(r.at)
         }
     }
 
@@ -84,8 +85,8 @@ object RoutineActions {
 
     /** "No estoy en casa": pausa la rutina hasta que te conectes al Wi-Fi de casa. */
     suspend fun pauseNotHome(context: Context, routine: RoutineEntity) {
-        val day = routineDay(System.currentTimeMillis(), ZoneId.systemDefault())
-        val paused = routine.copy(pausedUntilHome = true, pausedDay = day)
+        val slot = routineSlot(routine, System.currentTimeMillis(), ZoneId.systemDefault())
+        val paused = routine.copy(pausedUntilHome = true, pausedDay = slot)
         context.app.db.routineDao().update(paused)
         RoutineReceiver.stop(context, paused)
         HomeWifi.registerCallback(context)
@@ -153,10 +154,17 @@ private fun RoutineScreen(routineId: Long, onUserResponded: () -> Unit, onClose:
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val dao = context.app.db.routineDao()
-    val day = remember { routineDay(System.currentTimeMillis(), ZoneId.systemDefault()) }
     val routines by remember { dao.observeAll() }.collectAsState(initial = null)
     val allItems by remember { dao.observeItems() }.collectAsState(initial = null)
-    val logs by remember { dao.observeLogs(day) }.collectAsState(initial = null)
+    // La toma se fija al abrir la pantalla (una vez que se sabe qué rutina es).
+    val loadedRoutine = routines?.firstOrNull { it.id == routineId }
+    val day = remember(loadedRoutine?.everyHours, loadedRoutine?.hour, loadedRoutine?.minute) {
+        loadedRoutine?.let { routineSlot(it, System.currentTimeMillis(), ZoneId.systemDefault()) }
+    }
+    val logsFlow: kotlinx.coroutines.flow.Flow<List<RoutineLog>?> = remember(day) {
+        if (day != null) dao.observeLogs(day) else kotlinx.coroutines.flow.flowOf(null)
+    }
+    val logs by logsFlow.collectAsState(initial = null)
     var message by remember { mutableStateOf<String?>(null) }
     var skipping by remember { mutableStateOf<RoutineItem?>(null) }
     var snoozing by remember { mutableStateOf(false) }
@@ -172,7 +180,8 @@ private fun RoutineScreen(routineId: Long, onUserResponded: () -> Unit, onClose:
         LaunchedEffect(Unit) { onClose() }
         return
     }
-    if (routine == null || items == null || todayLogs == null) return
+    if (routine == null || items == null || todayLogs == null || day == null) return
+    val repeats = routine.everyHours > 0
     val complete = isComplete(items, todayLogs, day)
     LaunchedEffect(complete) {
         if (complete) { onUserResponded(); delay(1_500); onClose() }
@@ -191,7 +200,7 @@ private fun RoutineScreen(routineId: Long, onUserResponded: () -> Unit, onClose:
                             Text(item.name, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
                             if (log != null) {
                                 Text(
-                                    (if (log.outcome == Outcome.TAKEN) "Tomada a las " else "Saltada hoy, a las ") + hhmm(log.at),
+                                    (if (log.outcome == Outcome.TAKEN) "Tomada a las " else if (repeats) "Saltada esta vez, a las " else "Saltada hoy, a las ") + hhmm(log.at),
                                     fontSize = 18.sp,
                                     fontWeight = FontWeight.Bold,
                                 )
@@ -205,7 +214,7 @@ private fun RoutineScreen(routineId: Long, onUserResponded: () -> Unit, onClose:
                             ) { Text("Tomada", fontSize = 22.sp) }
                             // Saltar es discreto y pide confirmación: no se toca por nervios.
                             TextButton(onClick = { onUserResponded(); skipping = item }) {
-                                Text("Hoy no la tomo…", fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(if (repeats) "Esta vez no la tomo…" else "Hoy no la tomo…", fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
@@ -224,7 +233,7 @@ private fun RoutineScreen(routineId: Long, onUserResponded: () -> Unit, onClose:
     skipping?.let { item ->
         AlertDialog(
             onDismissRequest = { skipping = null },
-            title = { Text("¿Seguro que hoy no tomas \"${item.name}\"?") },
+            title = { Text(if (repeats) "¿Seguro que esta vez no tomas \"${item.name}\"?" else "¿Seguro que hoy no tomas \"${item.name}\"?") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Si solo no puedes ahora, mejor usa \"Ahora no puedo\".", fontSize = 17.sp)

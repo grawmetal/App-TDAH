@@ -20,6 +20,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -63,15 +64,16 @@ fun RoutineEditScreen(onBack: () -> Unit) {
     }
     BackHandler(onBack = onBack)
     Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TextButton(onClick = onBack) { Text("← Volver", fontSize = 18.sp) }
-        Text("Rutinas", fontSize = 30.sp, fontWeight = FontWeight.Bold)
+        TextButton(onClick = onBack) { Text("Volver", fontSize = 18.sp) }
+        Text("Rutinas", style = MaterialTheme.typography.headlineLarge)
         if (routines.isEmpty()) Text("Aún no tienes rutinas. Por ejemplo: \"Medicinas de la noche\".", fontSize = 19.sp)
         routines.forEach { r ->
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp)) {
                     Text(r.name, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
                     val names = items.filter { it.routineId == r.id }.joinToString(", ") { it.name }
-                    Text("%02d:%02d · %s".format(r.hour, r.minute, names), fontSize = 17.sp)
+                    Text("A las %02d:%02d".format(r.hour, r.minute), fontSize = 17.sp)
+                    Text(names, fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (r.pausedUntilHome) Text("En pausa hasta que llegues a casa", fontSize = 17.sp)
                     TextButton(onClick = { editing = r }) { Text("Editar", fontSize = 17.sp) }
                 }
@@ -108,7 +110,7 @@ private fun RoutineEditor(routine: RoutineEntity?, initialItems: List<String>, o
         Modifier.fillMaxSize().padding(20.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        TextButton(onClick = onDone) { Text("← Volver", fontSize = 18.sp) }
+        TextButton(onClick = onDone) { Text("Volver", fontSize = 18.sp) }
         Text(if (routine == null) "Nueva rutina" else "Editar rutina", fontSize = 28.sp, fontWeight = FontWeight.Bold)
         OutlinedTextField(name, { name = it }, label = { Text("Nombre (ej. Medicinas de la noche)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         OutlinedButton(onClick = {

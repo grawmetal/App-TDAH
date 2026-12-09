@@ -17,6 +17,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -72,7 +73,7 @@ private fun FollowUpScreen(onNothingLeft: () -> Unit) {
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.padding(20.dp)) {
             Spacer(Modifier.height(24.dp))
-            Text("Seguimientos", fontSize = 32.sp, fontWeight = FontWeight.Bold)
+            Text("Seguimientos", style = MaterialTheme.typography.headlineLarge)
             Spacer(Modifier.height(16.dp))
             LazyColumn(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 items(due, key = { it.id }) { task ->

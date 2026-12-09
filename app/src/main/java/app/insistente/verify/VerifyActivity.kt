@@ -86,7 +86,7 @@ private fun VerifyScreen(onNothingLeft: () -> Unit) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.secondaryContainer) {
         Column(Modifier.padding(20.dp)) {
             Spacer(Modifier.height(24.dp))
-            Text("¿Seguro que lo hiciste?", fontSize = 32.sp, fontWeight = FontWeight.Bold)
+            Text("¿Seguro que lo hiciste?", style = MaterialTheme.typography.headlineLarge)
             Spacer(Modifier.height(16.dp))
             LazyColumn(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 items(due, key = { it.id }) { task ->

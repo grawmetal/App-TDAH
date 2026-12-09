@@ -38,9 +38,19 @@ class RoutineReceiver : BroadcastReceiver() {
                             ?: Level.NOTIFY
                         ring(context, id, level)
                     }
-                    ACTION_DISMISSED -> {
-                        // Quitaste el aviso sin terminar: vuelve en 1 minuto, un escalón más fuerte.
+                    ACTION_CONFIRM_TAKEN -> confirmAllTaken(context, id)
+                    ACTION_CONFIRM_LATER -> {
                         val r = context.app.db.routineDao().byId(id) ?: return@launch
+                        RoutineActions.goingToTake(context, r)
+                    }
+                    ACTION_DISMISSED -> {
+                        val r = context.app.db.routineDao().byId(id) ?: return@launch
+                        // La pregunta "¿Ya la tomaste?" es suave: si la quitas, vuelve igual de suave más tarde.
+                        if (isConfirming(r, routineSlot(r, System.currentTimeMillis(), ZoneId.systemDefault()))) {
+                            scheduleRing(context, id, Level.NOTIFY, System.currentTimeMillis() + GENTLE_REPEAT_MINUTES * 60_000L)
+                            return@launch
+                        }
+                        // Quitaste el aviso sin terminar: vuelve en 1 minuto, un escalón más fuerte.
                         val intensity = context.app.settingsStore.settings.first().intensity
                         val current = r.alertLevel?.let { runCatching { Level.valueOf(it) }.getOrNull() }
                         val next = EscalationPlanner.next(intensity, current) ?: return@launch
@@ -63,7 +73,18 @@ class RoutineReceiver : BroadcastReceiver() {
         ring(context, id, Level.NOTIFY)
     }
 
+    /** "Sí, ya la tomé" desde el aviso: marca como tomado todo lo que faltaba en esta toma. */
+    private suspend fun confirmAllTaken(context: Context, id: Long) {
+        val dao = context.app.db.routineDao()
+        val r = dao.byId(id) ?: return
+        val slot = routineSlot(r, System.currentTimeMillis(), ZoneId.systemDefault())
+        for (item in pendingItems(dao.items(id), dao.logs(slot), slot)) RoutineActions.mark(context, item, Outcome.TAKEN)
+        stop(context, r)
+    }
+
     companion object {
+        const val ACTION_CONFIRM_TAKEN = "app.insistente.ROUTINE_CONFIRM_TAKEN"
+        const val ACTION_CONFIRM_LATER = "app.insistente.ROUTINE_CONFIRM_LATER"
         const val ACTION_DAILY = "app.insistente.ROUTINE_DAILY"
         const val ACTION_RING = "app.insistente.ROUTINE_RING"
         const val ACTION_DISMISSED = "app.insistente.ROUTINE_DISMISSED"
@@ -80,8 +101,15 @@ class RoutineReceiver : BroadcastReceiver() {
                 stop(context, r)
                 return
             }
+            if (isConfirming(r, slot)) {
+                // "¿Ya la tomaste?" es un aviso suave: sin sonido fuerte, sin pantalla completa.
+                // Si no contestas, vuelve igual de suave cada 10 minutos.
+                show(context, r, pending.size, Level.NOTIFY, confirming = true)
+                scheduleRing(context, id, Level.NOTIFY, System.currentTimeMillis() + GENTLE_REPEAT_MINUTES * 60_000L)
+                return
+            }
             dao.update(r.copy(alertLevel = level.name))
-            show(context, r, pending.size, level, isConfirming(r, slot))
+            show(context, r, pending.size, level, confirming = false)
             val intensity = context.app.settingsStore.settings.first().intensity
             val next = EscalationPlanner.next(intensity, level) ?: return
             scheduleRing(context, id, next.level, System.currentTimeMillis() + next.delayMs)
@@ -157,10 +185,23 @@ class RoutineReceiver : BroadcastReceiver() {
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
                 .setPriority(NotificationCompat.PRIORITY_MAX)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-                .setOngoing(true)
+                .setOngoing(!confirming)
                 .setContentIntent(openPi)
                 .setDeleteIntent(dismissPi)
             if (fullscreen) b.setFullScreenIntent(openPi, true)
+            if (confirming) {
+                val yes = context.app.scheduler.broadcast(RoutineReceiver::class.java, ACTION_CONFIRM_TAKEN, "routine-yes/${r.id}") {
+                    putExtra(EXTRA_ROUTINE_ID, r.id)
+                }
+                val later = context.app.scheduler.broadcast(RoutineReceiver::class.java, ACTION_CONFIRM_LATER, "routine-later/${r.id}") {
+                    putExtra(EXTRA_ROUTINE_ID, r.id)
+                }
+                b.setCategory(NotificationCompat.CATEGORY_REMINDER)
+                    .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                    .setOnlyAlertOnce(false)
+                    .addAction(0, if (pendingCount == 1) "Sí, ya la tomé" else "Sí, ya las tomé", yes)
+                    .addAction(0, "Todavía no", later)
+            }
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
                 ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
             ) {

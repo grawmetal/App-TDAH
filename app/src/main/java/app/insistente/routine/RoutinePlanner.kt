@@ -55,6 +55,9 @@ fun nextRoutineAt(nowMs: Long, r: RoutineEntity, zone: ZoneId): Long =
 /** Después de "Voy a tomarla", a los cuántos minutos te pregunta "¿Ya la tomaste?". */
 const val CONFIRM_AFTER_MINUTES = 5
 
+/** Si no contestas "¿Ya la tomaste?", el aviso suave vuelve cada tantos minutos (sin alarma fuerte). */
+const val GENTLE_REPEAT_MINUTES = 10
+
 /** Opciones de "Ahora no puedo", en minutos. */
 val SNOOZE_OPTIONS = listOf(5, 15, 30, 60)
 

@@ -112,6 +112,9 @@ fun SettingsScreen(onBack: () -> Unit, onPermissions: () -> Unit) {
             Switch(checked = s.holdToConfirm, onCheckedChange = { save(s.copy(holdToConfirm = it)) })
         }
 
+        Text("Wi-Fi de casa", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        HomeWifiSetting()
+
         OutlinedButton(onClick = onPermissions) { Text("Revisar permisos", fontSize = 18.sp) }
     }
 }

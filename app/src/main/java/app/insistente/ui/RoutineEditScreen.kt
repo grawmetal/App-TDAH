@@ -1,11 +1,8 @@
 package app.insistente.ui
 
-import android.Manifest
 import android.app.TimePickerDialog
 import android.text.format.DateFormat
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -95,16 +92,7 @@ private fun RoutineEditor(routine: RoutineEntity?, initialItems: List<String>, o
     var canPause by remember { mutableStateOf(routine?.canPauseNotHome ?: false) }
     val itemNames = remember { mutableStateListOf<String>().apply { addAll(initialItems) } }
     var newItem by remember { mutableStateOf("") }
-    var wifiMsg by remember { mutableStateOf<String?>(null) }
-    val homeSsid by remember { context.app.settingsStore.settings }.collectAsState(initial = null)
     BackHandler(onBack = onDone)
-
-    val askLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        if (ok) scope.launch {
-            wifiMsg = HomeWifi.saveCurrentAsHome(context)?.let { "Guardado: \"$it\" es tu casa." }
-                ?: "No estás conectado a un Wi-Fi (o la ubicación está apagada)."
-        } else wifiMsg = "Sin permiso de ubicación Android no deja leer el nombre del Wi-Fi."
-    }
 
     Column(
         Modifier.fillMaxSize().padding(20.dp).verticalScroll(rememberScrollState()),
@@ -136,14 +124,10 @@ private fun RoutineEditor(routine: RoutineEntity?, initialItems: List<String>, o
             Text("Puedo pausarla si no estoy en casa", fontSize = 18.sp)
         }
         if (canPause) {
-            Text("Wi-Fi de casa: ${homeSsid?.homeSsid ?: "sin elegir"}", fontSize = 17.sp)
-            OutlinedButton(onClick = {
-                if (HomeWifi.hasLocationPermission(context)) scope.launch {
-                    wifiMsg = HomeWifi.saveCurrentAsHome(context)?.let { "Guardado: \"$it\" es tu casa." }
-                        ?: "No estás conectado a un Wi-Fi (o la ubicación está apagada)."
-                } else askLocation.launch(Manifest.permission.ACCESS_FINE_LOCATION)
-            }) { Text("Usar este Wi-Fi como mi casa", fontSize = 17.sp) }
-            wifiMsg?.let { Text(it, fontSize = 16.sp) }
+            // El Wi-Fi de casa es uno solo para toda la app: si ya está, no hay que elegirlo otra vez.
+            val home = rememberHomeSsid()
+            if (home != null) Text("Volverá a sonar al conectarte a \"$home\". Se cambia en Ajustes.", fontSize = 16.sp)
+            else HomeWifiSetting()
         }
 
         Button(

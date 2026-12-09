@@ -1,0 +1,82 @@
+package app.insistente.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.insistente.data.TaskEntity
+import app.insistente.free.suggest
+import app.insistente.morning.reasonHint
+
+private val timeOptions = listOf(30 to "30 minutos", 120 to "2 horas", 240 to "Toda la tarde")
+
+/** "Estoy libre, ¿qué hago?": preguntas cuánto tiempo tienes y te sugiere 1 o 2 tareas. */
+@Composable
+fun FreeTimeScreen(tasks: List<TaskEntity>, onStart: (TaskEntity) -> Unit, onBack: () -> Unit) {
+    var minutes by remember { mutableStateOf<Int?>(null) }
+    var skip by remember { mutableStateOf(emptySet<Long>()) }
+    BackHandler { if (minutes != null) { minutes = null; skip = emptySet() } else onBack() }
+
+    Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        TextButton(onClick = onBack) { Text("Volver", fontSize = 18.sp) }
+        val m = minutes
+        if (m == null) {
+            Text("¿Cuánto tiempo tienes?", style = MaterialTheme.typography.headlineLarge)
+            timeOptions.forEach { (value, label) ->
+                Button(onClick = { minutes = value }, modifier = Modifier.fillMaxWidth().height(72.dp)) {
+                    Text(label, fontSize = 24.sp)
+                }
+            }
+        } else {
+            val now = System.currentTimeMillis()
+            val picks = suggest(tasks, m, now, skip)
+            if (picks.isEmpty()) {
+                Text(
+                    if (skip.isEmpty()) "Nada cabe en ese tiempo. ¿Quieres ver tus tareas?"
+                    else "Ya no hay más sugerencias. ¿Quieres ver tus tareas?",
+                    fontSize = 24.sp,
+                )
+                Button(onClick = onBack, modifier = Modifier.fillMaxWidth().height(64.dp)) {
+                    Text("Ver mis tareas", fontSize = 22.sp)
+                }
+            } else {
+                Text("Te sugiero:", style = MaterialTheme.typography.headlineLarge)
+                picks.forEach { t ->
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(t.nextStep?.takeIf { it.isNotBlank() } ?: t.title, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+                            val why = reasonHint(t.reason)
+                                ?: if (t.dueAt != null && t.dueAt < now) "Ya se pasó su fecha." else null
+                            if (why != null) Text(why, fontSize = 18.sp)
+                            Button(onClick = { onStart(t) }, modifier = Modifier.fillMaxWidth().height(60.dp)) {
+                                Text("Empezar", fontSize = 22.sp)
+                            }
+                        }
+                    }
+                }
+                OutlinedButton(
+                    onClick = { skip = skip + picks.map { it.id } },
+                    modifier = Modifier.fillMaxWidth().height(60.dp),
+                ) { Text("Otra sugerencia", fontSize = 20.sp) }
+            }
+        }
+    }
+}

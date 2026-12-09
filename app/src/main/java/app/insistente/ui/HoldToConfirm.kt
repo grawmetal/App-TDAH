@@ -113,6 +113,13 @@ fun rememberHoldToConfirm(): Boolean {
     return settings?.holdToConfirm ?: true
 }
 
+/** Confirmar con un gesto largo: deslizar si el teléfono está bloqueado, mantener oprimido si no. */
+@Composable
+fun ConfirmByGesture(onConfirmed: () -> Unit, swipeLabel: String = "Desliza para confirmar") {
+    if (rememberIsLocked()) SwipeToConfirm(label = swipeLabel, onConfirmed = onConfirmed)
+    else HoldToConfirm(onConfirmed = onConfirmed)
+}
+
 /** Paso de confirmación de "Ya lo hice": explica, pide mantener oprimido y deja arrepentirse. */
 @Composable
 fun ConfirmDoneStep(title: String, onConfirmed: () -> Unit, onCancel: () -> Unit) {

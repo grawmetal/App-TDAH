@@ -45,3 +45,17 @@ class ReviewFixesTest {
         assertEquals(9L, d.toInsert.single().routineId)
     }
 }
+
+class SilentModeTest {
+    @Test
+    fun silent_phone_only_vibrates_when_respecting_silence() {
+        org.junit.Assert.assertFalse(app.insistente.alert.shouldPlaySound(respectSilent = true, ringerNormal = false))
+        org.junit.Assert.assertTrue(app.insistente.alert.shouldPlaySound(respectSilent = true, ringerNormal = true))
+        org.junit.Assert.assertTrue(app.insistente.alert.shouldPlaySound(respectSilent = false, ringerNormal = false))
+    }
+
+    @Test
+    fun respecting_silence_is_the_default() {
+        org.junit.Assert.assertTrue(app.insistente.data.Settings().respectSilent)
+    }
+}

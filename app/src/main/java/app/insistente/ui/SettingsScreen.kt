@@ -112,6 +112,14 @@ fun SettingsScreen(onBack: () -> Unit, onPermissions: () -> Unit) {
             Switch(checked = s.holdToConfirm, onCheckedChange = { save(s.copy(holdToConfirm = it)) })
         }
 
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("En silencio, solo vibrar", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                Text("Si el celular está en silencio o vibración, la alarma no suena: vibra y sale en pantalla.", fontSize = 16.sp)
+            }
+            Switch(checked = s.respectSilent, onCheckedChange = { save(s.copy(respectSilent = it)) })
+        }
+
         Text("Wi-Fi de casa", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
         HomeWifiSetting()
 

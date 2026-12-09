@@ -1,9 +1,6 @@
 package app.insistente.routine
 
 import android.content.Context
-import android.media.AudioAttributes
-import android.media.Ringtone
-import android.media.RingtoneManager
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -40,6 +37,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import app.insistente.app
+import app.insistente.alert.AlarmSound
+import app.insistente.alarm.Level
+import app.insistente.ui.rememberHomeSsid
+import app.insistente.ui.ConfirmByGesture
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
 import app.insistente.routine.mark as markItem
 import app.insistente.ui.SenalTheme
 import androidx.compose.foundation.BorderStroke
@@ -73,6 +76,12 @@ object RoutineActions {
         }
     }
 
+    /** "Ahora no puedo": calla la rutina y vuelve a sonar en [minutes] minutos. */
+    suspend fun snooze(context: Context, routine: RoutineEntity, minutes: Int) {
+        RoutineReceiver.stop(context, routine)
+        RoutineReceiver.scheduleRing(context, routine.id, Level.NOTIFY, System.currentTimeMillis() + minutes * 60_000L)
+    }
+
     /** "No estoy en casa": pausa la rutina hasta que te conectes al Wi-Fi de casa. */
     suspend fun pauseNotHome(context: Context, routine: RoutineEntity) {
         val day = routineDay(System.currentTimeMillis(), ZoneId.systemDefault())
@@ -91,7 +100,7 @@ fun hhmm(ms: Long): String = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefaul
  * No se puede cerrar hasta marcarlos todos (o pausar con "No estoy en casa").
  */
 class RoutineActivity : ComponentActivity() {
-    private var ringtone: Ringtone? = null
+    private val sound by lazy { AlarmSound(this) }
     private var routineId by mutableLongStateOf(-1L)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -133,20 +142,10 @@ class RoutineActivity : ComponentActivity() {
     }
 
     private fun startSound() {
-        if (ringtone?.isPlaying == true) return
-        val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
-        ringtone = RingtoneManager.getRingtone(this, uri)?.apply {
-            audioAttributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build()
-            isLooping = true
-            play()
-        }
+        lifecycleScope.launch { sound.start() }
     }
 
-    private fun stopSound() {
-        ringtone?.stop()
-        ringtone = null
-    }
+    private fun stopSound() = sound.stop()
 }
 
 @Composable
@@ -159,6 +158,9 @@ private fun RoutineScreen(routineId: Long, onUserResponded: () -> Unit, onClose:
     val allItems by remember { dao.observeItems() }.collectAsState(initial = null)
     val logs by remember { dao.observeLogs(day) }.collectAsState(initial = null)
     var message by remember { mutableStateOf<String?>(null) }
+    var skipping by remember { mutableStateOf<RoutineItem?>(null) }
+    var snoozing by remember { mutableStateOf(false) }
+    val homeSsid = rememberHomeSsid()
 
     // Mientras falte algo, el botón "atrás" no la cierra.
     BackHandler { }
@@ -194,32 +196,79 @@ private fun RoutineScreen(routineId: Long, onUserResponded: () -> Unit, onClose:
                                     fontWeight = FontWeight.Bold,
                                 )
                             }
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                val onMark = { outcome: Outcome ->
+                            Button(
+                                onClick = {
                                     onUserResponded()
-                                    scope.launch { message = RoutineActions.mark(context, item, outcome) }
-                                    Unit
-                                }
-                                Button(onClick = { onMark(Outcome.TAKEN) }, modifier = Modifier.weight(1f).height(60.dp)) {
-                                    Text("Tomada", fontSize = 20.sp)
-                                }
-                                OutlinedButton(onClick = { onMark(Outcome.SKIPPED) }, border = BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface), modifier = Modifier.weight(1f).height(60.dp)) {
-                                    Text("Hoy no la tomo", fontSize = 17.sp)
-                                }
+                                    scope.launch { message = RoutineActions.mark(context, item, Outcome.TAKEN) }
+                                },
+                                modifier = Modifier.fillMaxWidth().height(64.dp),
+                            ) { Text("Tomada", fontSize = 22.sp) }
+                            // Saltar es discreto y pide confirmación: no se toca por nervios.
+                            TextButton(onClick = { onUserResponded(); skipping = item }) {
+                                Text("Hoy no la tomo…", fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
                 }
             }
-            if (!complete && routine.canPauseNotHome) {
+            if (!complete) {
                 OutlinedButton(
-                    onClick = {
-                        onUserResponded()
-                        scope.launch { RoutineActions.pauseNotHome(context, routine); onClose() }
-                    },
+                    onClick = { onUserResponded(); snoozing = true },
+                    border = BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface),
                     modifier = Modifier.fillMaxWidth().height(64.dp),
-                ) { Text("No estoy en casa", fontSize = 21.sp) }
+                ) { Text("Ahora no puedo", fontSize = 21.sp, color = MaterialTheme.colorScheme.onSurface) }
             }
         }
+    }
+
+    skipping?.let { item ->
+        AlertDialog(
+            onDismissRequest = { skipping = null },
+            title = { Text("¿Seguro que hoy no tomas \"${item.name}\"?") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Si solo no puedes ahora, mejor usa \"Ahora no puedo\".", fontSize = 17.sp)
+                    ConfirmByGesture(onConfirmed = {
+                        scope.launch { message = RoutineActions.mark(context, item, Outcome.SKIPPED) }
+                        skipping = null
+                    })
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { skipping = null }) { Text("Volver", fontSize = 18.sp) } },
+        )
+    }
+
+    if (snoozing) {
+        AlertDialog(
+            onDismissRequest = { snoozing = false },
+            title = { Text("¿Cuándo te lo recuerdo?") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    listOf(30 to "En 30 minutos", 60 to "En 1 hora").forEach { (min, label) ->
+                        Button(
+                            onClick = {
+                                snoozing = false
+                                scope.launch { RoutineActions.snooze(context, routine, min); onClose() }
+                            },
+                            modifier = Modifier.fillMaxWidth().height(60.dp),
+                        ) { Text(label, fontSize = 20.sp) }
+                    }
+                    if (homeSsid != null) {
+                        Button(
+                            onClick = {
+                                snoozing = false
+                                scope.launch { RoutineActions.pauseNotHome(context, routine); onClose() }
+                            },
+                            modifier = Modifier.fillMaxWidth().height(60.dp),
+                        ) { Text("Al llegar a casa", fontSize = 20.sp) }
+                    } else {
+                        Text("Para \"Al llegar a casa\", elige tu Wi-Fi en Ajustes.", fontSize = 15.sp)
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { snoozing = false }) { Text("Volver", fontSize = 18.sp) } },
+        )
     }
 }

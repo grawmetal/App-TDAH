@@ -41,7 +41,7 @@ object VerifyNotifier {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val text = due.joinToString(" · ") { it.title }
-        val n = NotificationCompat.Builder(context, AlertNotifier.CH_ALARM)
+        val n = NotificationCompat.Builder(context, AlertNotifier.loudChannel(context))
             .setSmallIcon(R.drawable.ic_notify)
             .setContentTitle("¿Seguro que lo hiciste?")
             .setContentText(text)

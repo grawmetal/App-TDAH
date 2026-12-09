@@ -1,8 +1,5 @@
 package app.insistente.alert
 
-import android.media.AudioAttributes
-import android.media.Ringtone
-import android.media.RingtoneManager
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -56,7 +53,7 @@ import kotlinx.coroutines.launch
  * Muestra todas las tareas que deben sonar, cada una con solo tres botones.
  */
 class AlertActivity : ComponentActivity() {
-    private var ringtone: Ringtone? = null
+    private val sound by lazy { AlarmSound(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -96,20 +93,10 @@ class AlertActivity : ComponentActivity() {
     }
 
     private fun startSound() {
-        if (ringtone?.isPlaying == true) return
-        val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
-        ringtone = RingtoneManager.getRingtone(this, uri)?.apply {
-            audioAttributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build()
-            isLooping = true
-            play()
-        }
+        lifecycleScope.launch { sound.start() }
     }
 
-    private fun stopSound() {
-        ringtone?.stop()
-        ringtone = null
-    }
+    private fun stopSound() = sound.stop()
 }
 
 @Composable

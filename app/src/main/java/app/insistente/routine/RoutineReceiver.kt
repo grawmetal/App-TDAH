@@ -131,7 +131,7 @@ class RoutineReceiver : BroadcastReceiver() {
 
         private fun notificationId(id: Long) = 1000 + id.toInt()
 
-        private fun show(context: Context, r: RoutineEntity, pendingCount: Int, level: Level) {
+        private suspend fun show(context: Context, r: RoutineEntity, pendingCount: Int, level: Level) {
             val open = Intent(context, RoutineActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 .putExtra(EXTRA_ROUTINE_ID, r.id)
@@ -144,7 +144,7 @@ class RoutineReceiver : BroadcastReceiver() {
             ) { putExtra(EXTRA_ROUTINE_ID, r.id) }
             val loud = level != Level.NOTIFY
             val fullscreen = level == Level.FULLSCREEN || level == Level.REPEAT
-            val b = NotificationCompat.Builder(context, if (loud) AlertNotifier.CH_ALARM else AlertNotifier.CH_NOTIFY)
+            val b = NotificationCompat.Builder(context, if (loud) AlertNotifier.loudChannel(context) else AlertNotifier.CH_NOTIFY)
                 .setSmallIcon(R.drawable.ic_notify)
                 .setContentTitle(r.name)
                 .setContentText(if (pendingCount == 1) "Falta 1 por marcar" else "Faltan $pendingCount por marcar")

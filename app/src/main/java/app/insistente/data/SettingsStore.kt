@@ -31,6 +31,7 @@ class SettingsStore(context: Context) {
         val nightSummary = booleanPreferencesKey("nightSummary")
         val homeSsid = stringPreferencesKey("homeSsid")
         val holdToConfirm = booleanPreferencesKey("holdToConfirm")
+        val respectSilent = booleanPreferencesKey("respectSilent")
     }
 
     val settings: Flow<Settings> = dataStore.data.map { it.toSettings() }
@@ -44,6 +45,7 @@ class SettingsStore(context: Context) {
             p[Keys.nudgeEveryDays] = s.nudgeEveryDays
             p[Keys.nightSummary] = s.nightSummary
             p[Keys.holdToConfirm] = s.holdToConfirm
+            p[Keys.respectSilent] = s.respectSilent
             if (s.homeSsid == null) p.remove(Keys.homeSsid) else p[Keys.homeSsid] = s.homeSsid
         }
     }
@@ -59,6 +61,7 @@ class SettingsStore(context: Context) {
             nightSummary = this[Keys.nightSummary] ?: d.nightSummary,
             homeSsid = this[Keys.homeSsid],
             holdToConfirm = this[Keys.holdToConfirm] ?: d.holdToConfirm,
+            respectSilent = this[Keys.respectSilent] ?: d.respectSilent,
         )
     }
 }

@@ -11,4 +11,6 @@ data class Settings(
     val homeSsid: String? = null,
     /** "Ya lo hice" pide mantener oprimido unos segundos para confirmar. */
     val holdToConfirm: Boolean = true,
+    /** En modo silencio o vibración, la alarma solo vibra (no suena). */
+    val respectSilent: Boolean = true,
 )

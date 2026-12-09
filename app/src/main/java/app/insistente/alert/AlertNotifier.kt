@@ -26,6 +26,12 @@ import app.insistente.data.TaskEntity
 object AlertNotifier {
     const val CH_NOTIFY = "avisos"
     const val CH_ALARM = "alarma"
+    /** Igual de insistente, pero sin sonido: para cuando el celular está en silencio. */
+    const val CH_VIBRATE = "alarma-vibrar"
+
+    /** El canal fuerte que toca ahora: con sonido, o solo vibración si estás en silencio. */
+    suspend fun loudChannel(context: Context): String =
+        if (alarmShouldSound(context)) CH_ALARM else CH_VIBRATE
     private const val NOTIFICATION_ID = 1
 
     fun createChannels(context: Context) {
@@ -48,7 +54,13 @@ object AlertNotifier {
             vibrationPattern = longArrayOf(0, 800, 400, 800, 400, 800)
             setBypassDnd(true)
         }
-        nm.createNotificationChannels(listOf(notify, alarm))
+        val vibrate = NotificationChannel(CH_VIBRATE, "Alarma en silencio", NotificationManager.IMPORTANCE_HIGH).apply {
+            description = "Cuando el celular está en silencio: vibra fuerte y ocupa la pantalla, sin sonido"
+            setSound(null, null)
+            enableVibration(true)
+            vibrationPattern = longArrayOf(0, 800, 400, 800, 400, 800)
+        }
+        nm.createNotificationChannels(listOf(notify, alarm, vibrate))
     }
 
     /**
@@ -79,7 +91,7 @@ object AlertNotifier {
         val title = if (due.size == 1) displayText(due[0]) else "Tienes ${due.size} tareas esperando"
         val text = if (due.size == 1) "Tócala para responder" else due.joinToString(" · ") { displayText(it) }
 
-        val b = NotificationCompat.Builder(context, if (loud) CH_ALARM else CH_NOTIFY)
+        val b = NotificationCompat.Builder(context, if (loud) loudChannel(context) else CH_NOTIFY)
             .setSmallIcon(R.drawable.ic_notify)
             .setContentTitle(title)
             .setContentText(text)

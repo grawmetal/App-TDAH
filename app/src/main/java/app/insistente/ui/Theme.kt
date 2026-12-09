@@ -76,7 +76,8 @@ private val Claro = lightColorScheme(
 )
 
 private val Oscuro = darkColorScheme(
-    primary = Senal.Luz,
+    // De noche los botones normales son claros, no amarillos: el amarillo queda solo para "te toca".
+    primary = Senal.Papel,
     onPrimary = Senal.Tinta,
     primaryContainer = Senal.Noche,
     onPrimaryContainer = Senal.Papel,

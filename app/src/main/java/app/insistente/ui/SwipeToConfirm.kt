@@ -84,7 +84,8 @@ fun SwipeToConfirm(label: String, onConfirmed: () -> Unit, modifier: Modifier = 
             Modifier
                 .fillMaxHeight()
                 .fillMaxWidth(if (maxPx > 0) (offset.value / maxPx).coerceIn(0f, 1f) else 0f)
-                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                // Lo ya deslizado se aclara (no se ensucia): en la alarma queda crema sobre el amarillo.
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
         )
         Text(
             if (done) "Listo" else label,

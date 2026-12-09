@@ -174,7 +174,7 @@ private fun AlertCard(
     onAskDone: () -> Unit,
     onPostpone: () -> Unit,
 ) {
-    // "Ya lo hice" no cierra al tocarlo: abre un paso donde hay que mantener oprimido 15 segundos.
+    // "Ya lo hice" no cierra al tocarlo: abre un paso donde hay que mantener oprimido 10 segundos.
     var confirming by remember { mutableStateOf(false) }
     val holdToConfirm = rememberHoldToConfirm()
     val locked = rememberIsLocked()

@@ -28,12 +28,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.insistente.app
 import androidx.compose.runtime.collectAsState
 import kotlinx.coroutines.launch
@@ -91,17 +91,34 @@ fun HoldToConfirm(
                 .fillMaxWidth(progress.value)
                 .background(MaterialTheme.colorScheme.primary),
         )
+        val label = when {
+            done -> "Listo"
+            holding -> "Sigue oprimiendo… ${holdSecondsLeft(progress.value, holdMs)} s"
+            else -> "Mantén oprimido ${holdMs / 1000} segundos"
+        }
+        // El texto se dibuja dos veces: oscuro sobre el fondo y claro encima del relleno.
+        // Así cada letra se lee siempre, aunque el relleno vaya justo a la mitad.
         Text(
-            when {
-                done -> "Listo"
-                holding -> "Sigue oprimiendo… ${holdSecondsLeft(progress.value, holdMs)} s"
-                else -> "Mantén oprimido ${holdMs / 1000} segundos"
-            },
-            fontSize = 21.sp,
-            fontWeight = FontWeight.Bold,
+            label,
+            style = MaterialTheme.typography.titleLarge,
             textAlign = TextAlign.Center,
-            color = if (progress.value > 0.5f) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+            color = MaterialTheme.colorScheme.onSurface,
         )
+        Box(
+            Modifier
+                .matchParentSize()
+                .drawWithContent {
+                    clipRect(right = size.width * progress.value) { this@drawWithContent.drawContent() }
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                label,
+                style = MaterialTheme.typography.titleLarge,
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onPrimary,
+            )
+        }
     }
 }
 
@@ -126,16 +143,16 @@ fun ConfirmDoneStep(title: String, onConfirmed: () -> Unit, onCancel: () -> Unit
     // Con el teléfono bloqueado se confirma deslizando: evita toques accidentales.
     val locked = rememberIsLocked()
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("¿De verdad hiciste \"$title\"?", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        Text("¿De verdad hiciste \"$title\"?", style = MaterialTheme.typography.titleLarge)
         if (locked) {
-            Text("Para confirmarlo, desliza el círculo hasta el final.", fontSize = 17.sp)
+            Text("Para confirmarlo, desliza el círculo hasta el final.", style = MaterialTheme.typography.bodyLarge)
             SwipeToConfirm(label = "Desliza para confirmar", onConfirmed = onConfirmed)
         } else {
-            Text("Para confirmarlo, mantén oprimido el botón. Si te arrepientes, suéltalo.", fontSize = 17.sp)
+            Text("Para confirmarlo, mantén oprimido el botón. Si te arrepientes, suéltalo.", style = MaterialTheme.typography.bodyLarge)
             HoldToConfirm(onConfirmed = onConfirmed)
         }
         TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) {
-            Text("Me arrepentí, todavía no", fontSize = 18.sp, color = MaterialTheme.colorScheme.onSurface)
+            Text("Me arrepentí, todavía no", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
         }
     }
 }

@@ -1,5 +1,6 @@
 package app.insistente.ui
 
+import androidx.compose.foundation.background
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.AlarmManager
@@ -99,16 +100,17 @@ fun PermissionsGuideScreen(
         },
     )
 
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    AppHeader("Antes de empezar", subtitle = "Activa estos permisos para que la alarma no falle. Toca cada botón y vuelve aquí.")
     Column(
-        Modifier.fillMaxSize().padding(20.dp).verticalScroll(rememberScrollState()),
+        Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Antes de empezar", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(top = 16.dp))
-        Text("Activa estos permisos para que la alarma no falle. Toca cada botón y vuelve aquí.", fontSize = 19.sp)
         rows.forEach { r ->
             Card(
+                shape = MaterialTheme.shapes.medium,
                 colors = CardDefaults.cardColors(
-                    containerColor = if (r.ok) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.tertiaryContainer,
+                    containerColor = if (r.ok) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surfaceContainer,
                 ),
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -117,7 +119,7 @@ fun PermissionsGuideScreen(
                         Text((if (r.ok) "✓ " else "") + r.label, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                         Text(r.why, fontSize = 16.sp)
                     }
-                    if (!r.ok) Button(onClick = r.open) { Text("Activar") }
+                    if (!r.ok) Button(onClick = r.open, shape = MaterialTheme.shapes.small) { Text("Activar") }
                 }
             }
         }
@@ -134,13 +136,11 @@ fun PermissionsGuideScreen(
                 }
             }
         }
-        if (state.allOk) {
-            Button(onClick = onContinue, modifier = Modifier.fillMaxWidth().height(64.dp)) { Text("Listo, empezar", fontSize = 22.sp) }
-        } else {
-            OutlinedButton(onClick = onContinue, modifier = Modifier.fillMaxWidth().height(60.dp)) {
-                Text("Seguir sin activar todo", fontSize = 19.sp)
-            }
-        }
+    }
+    BottomActions {
+        if (state.allOk) BigButton("Listo, empezar", onContinue)
+        else SoftButton("Seguir sin activar todo", onContinue)
+    }
     }
 }
 

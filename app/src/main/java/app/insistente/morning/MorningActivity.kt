@@ -1,5 +1,6 @@
 package app.insistente.morning
 
+import androidx.compose.foundation.layout.safeDrawingPadding
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -71,7 +72,7 @@ private fun MorningScreen(undatedIds: Set<Long>, onOpenTask: () -> Unit, onSeen:
     val undated = tasks.filter { it.id in undatedIds }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.primaryContainer) {
-        Column(Modifier.padding(20.dp)) {
+        Column(Modifier.safeDrawingPadding().padding(20.dp)) {
             Text("Buenos días", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(top = 24.dp))
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(12.dp),

@@ -1,5 +1,6 @@
 package app.insistente.waiting
 
+import androidx.compose.foundation.layout.safeDrawingPadding
 import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -71,7 +72,7 @@ private fun FollowUpScreen(onNothingLeft: () -> Unit) {
     LaunchedEffect(due.isEmpty()) { if (due.isEmpty()) onNothingLeft() }
 
     Surface(Modifier.fillMaxSize()) {
-        Column(Modifier.padding(20.dp)) {
+        Column(Modifier.safeDrawingPadding().padding(20.dp)) {
             Spacer(Modifier.height(24.dp))
             Text("Seguimientos", style = MaterialTheme.typography.headlineLarge)
             Spacer(Modifier.height(16.dp))

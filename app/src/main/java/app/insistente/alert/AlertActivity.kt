@@ -1,5 +1,6 @@
 package app.insistente.alert
 
+import androidx.compose.foundation.layout.safeDrawingPadding
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -122,7 +123,7 @@ private fun AlertScreen(onUserResponded: () -> Unit, onNothingLeft: () -> Unit) 
     }
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-        Column(Modifier.padding(horizontal = 24.dp, vertical = 20.dp)) {
+        Column(Modifier.safeDrawingPadding().padding(horizontal = 24.dp, vertical = 20.dp)) {
             Spacer(Modifier.height(32.dp))
             Text(
                 if (due.size == 1) "Te toca" else "Te tocan ${due.size}",

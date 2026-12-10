@@ -1,5 +1,6 @@
 package app.insistente.ui
 
+import androidx.compose.foundation.background
 import android.app.TimePickerDialog
 import android.text.format.DateFormat
 import androidx.activity.compose.BackHandler
@@ -50,12 +51,12 @@ fun SettingsScreen(onBack: () -> Unit, onPermissions: () -> Unit) {
         MorningReceiver.schedule(context, new)
     }
 
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    AppHeader("Ajustes", subtitle = "Cómo y cuándo te recuerda la app.")
     Column(
-        Modifier.fillMaxSize().padding(20.dp).verticalScroll(rememberScrollState()),
+        Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        TextButton(onClick = onBack) { Text("Volver", fontSize = 18.sp) }
-        Text("Ajustes", style = MaterialTheme.typography.headlineLarge)
 
         Text("¿Qué tanto insiste la alarma?", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -124,5 +125,6 @@ fun SettingsScreen(onBack: () -> Unit, onPermissions: () -> Unit) {
         HomeWifiSetting()
 
         OutlinedButton(onClick = onPermissions) { Text("Revisar permisos", fontSize = 18.sp) }
+    }
     }
 }

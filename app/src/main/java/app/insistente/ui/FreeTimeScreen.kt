@@ -1,5 +1,9 @@
 package app.insistente.ui
 
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.background
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -35,13 +39,17 @@ fun FreeTimeScreen(tasks: List<TaskEntity>, onStart: (TaskEntity) -> Unit, onBac
     var skip by remember { mutableStateOf(emptySet<Long>()) }
     BackHandler { if (minutes != null) { minutes = null; skip = emptySet() } else onBack() }
 
-    Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        TextButton(onClick = onBack) { Text("Volver", fontSize = 18.sp) }
-        val m = minutes
+    val m = minutes
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    AppHeader(if (m == null) "Estoy libre" else "Te sugiero", subtitle = if (m == null) "¿Cuánto tiempo tienes?" else null)
+    // Las opciones van abajo, donde llega el pulgar.
+    Column(
+        Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.Bottom),
+    ) {
         if (m == null) {
-            Text("¿Cuánto tiempo tienes?", style = MaterialTheme.typography.headlineLarge)
             timeOptions.forEach { (value, label) ->
-                Button(onClick = { minutes = value }, modifier = Modifier.fillMaxWidth().height(72.dp)) {
+                Button(onClick = { minutes = value }, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth().height(72.dp)) {
                     Text(label, fontSize = 24.sp)
                 }
             }
@@ -58,10 +66,9 @@ fun FreeTimeScreen(tasks: List<TaskEntity>, onStart: (TaskEntity) -> Unit, onBac
                     Text("Ver mis tareas", fontSize = 22.sp)
                 }
             } else {
-                Text("Te sugiero:", style = MaterialTheme.typography.headlineLarge)
                 picks.forEach { t ->
-                    Card(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SoftCard {
+                        run {
                             Text(t.nextStep?.takeIf { it.isNotBlank() } ?: t.title, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
                             val why = reasonHint(t.reason)
                                 ?: if (t.dueAt != null && t.dueAt < now) "Ya se pasó su fecha." else null
@@ -78,5 +85,7 @@ fun FreeTimeScreen(tasks: List<TaskEntity>, onStart: (TaskEntity) -> Unit, onBac
                 ) { Text("Otra sugerencia", fontSize = 20.sp) }
             }
         }
+    }
+    BottomActions { SoftButton("Volver", { if (minutes != null) { minutes = null; skip = emptySet() } else onBack() }) }
     }
 }

@@ -88,7 +88,16 @@ class MainActivity : ComponentActivity() {
                     })
                 }
 
-                Surface(Modifier.fillMaxSize()) {
+                // Tareas, Rutinas y Ajustes llevan el menú abajo, al alcance del pulgar.
+                val section = when (screen) {
+                    Screen.LIST -> app.insistente.ui.Section.TASKS
+                    Screen.ROUTINES -> app.insistente.ui.Section.ROUTINES
+                    Screen.SETTINGS -> app.insistente.ui.Section.SETTINGS
+                    else -> null
+                }
+                Surface(Modifier.fillMaxSize(), color = androidx.compose.material3.MaterialTheme.colorScheme.background) {
+                  androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {
+                  androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
                     when (screen) {
                         Screen.LIST -> TaskListScreen(
                             tasks = tasks,
@@ -102,8 +111,6 @@ class MainActivity : ComponentActivity() {
                             onFree = { screen = Screen.FREE },
                             onAdvance = { advancing = it },
                             onWait = { waitingTask = it },
-                            onRoutines = { screen = Screen.ROUTINES },
-                            onSettings = { screen = Screen.SETTINGS },
                         )
                         Screen.ROUTINES -> RoutineEditScreen(onBack = { screen = Screen.LIST })
                         Screen.SETTINGS -> SettingsScreen(
@@ -122,6 +129,20 @@ class MainActivity : ComponentActivity() {
                             onBack = { screen = Screen.LIST },
                         )
                     }
+                  }
+                  // Con el teclado abierto, el menú se esconde para dejar espacio a lo que escribes.
+                  @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                  val imeOpen = androidx.compose.foundation.layout.WindowInsets.isImeVisible
+                  if (section != null && !imeOpen) {
+                      app.insistente.ui.BottomNav(section) { picked ->
+                          screen = when (picked) {
+                              app.insistente.ui.Section.TASKS -> Screen.LIST
+                              app.insistente.ui.Section.ROUTINES -> Screen.ROUTINES
+                              app.insistente.ui.Section.SETTINGS -> Screen.SETTINGS
+                          }
+                      }
+                  }
+                  }
                 }
             }
         }

@@ -18,23 +18,30 @@ import androidx.compose.ui.unit.sp
 import app.insistente.R
 
 /**
- * Idea del diseño: "luz de escena".
- * La app es tranquila (papel frío y tinta azul) mientras no pasa nada.
- * Cuando es hora de algo, la pantalla entera se pinta del color de la señal (amarillo),
- * como la luz que avisa al músico que le toca. Ese es el único momento fuerte.
+ * Idea del diseño: "salvia".
+ * La app es calmada: verde salvia, crema y tarjetas blancas con mucho aire, como una libreta tranquila.
+ * Cuando es hora de algo, la pantalla entera se pinta de amarillo (la señal). Ese es el único momento fuerte.
  */
 object Senal {
-    val Tinta = Color(0xFF1A1D33)      // texto y botones principales
-    val TintaSuave = Color(0xFF5A6080) // texto secundario
-    val Papel = Color(0xFFEEF1F5)      // fondo de la app
+    val Salvia = Color(0xFF5E8473)      // encabezados y botones principales
+    val SalviaOscura = Color(0xFF3F5E51) // texto sobre crema, botón presionado
+    val SalviaClara = Color(0xFFDCE7E1)  // fondos suaves, botón secundario
+    val Crema = Color(0xFFF4ECDD)        // etiquetas y elegido
+    val Fondo = Color(0xFFF5F6F3)        // fondo de la app
     val Tarjeta = Color(0xFFFFFFFF)
-    val Luz = Color(0xFFFFC21A)        // la señal: alarmas y rutinas
-    val Hecho = Color(0xFF1C7A52)      // tomada / hecha
-    val Aviso = Color(0xFFB3261E)      // errores
+    val Tinta = Color(0xFF1F2B26)        // texto
+    val TintaSuave = Color(0xFF5B6964)   // texto secundario
+    val Luz = Color(0xFFFFC21A)          // la señal: alarmas y rutinas
+    val Hecho = Color(0xFF2F7D5B)        // tomada / hecha
+    val Aviso = Color(0xFFB3261E)        // errores
+
+    // Compatibilidad con pantallas que usan estos nombres
+    val Papel = Fondo
 
     // Modo oscuro
-    val Noche = Color(0xFF14162A)
-    val NocheTarjeta = Color(0xFF23263F)
+    val Noche = Color(0xFF151B18)
+    val NocheTarjeta = Color(0xFF222B27)
+    val NocheSalvia = Color(0xFF2E4A3F)
 }
 
 private val Atkinson = FontFamily(
@@ -45,63 +52,63 @@ private val Atkinson = FontFamily(
 )
 
 private val Claro = lightColorScheme(
-    primary = Senal.Tinta,
-    onPrimary = Senal.Papel,
-    primaryContainer = Senal.Papel,
-    onPrimaryContainer = Senal.Tinta,
-    secondary = Senal.Tinta,
-    onSecondary = Senal.Papel,
-    secondaryContainer = Color(0xFFDDE2EC),
-    onSecondaryContainer = Senal.Tinta,
+    primary = Senal.Salvia,
+    onPrimary = Color.White,
+    primaryContainer = Senal.Salvia,
+    onPrimaryContainer = Color.White,
+    secondary = Senal.SalviaOscura,
+    onSecondary = Color.White,
+    secondaryContainer = Senal.SalviaClara,
+    onSecondaryContainer = Senal.SalviaOscura,
     tertiary = Senal.Hecho,
     onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFFFE9A8),
-    onTertiaryContainer = Senal.Tinta,
-    background = Senal.Papel,
+    tertiaryContainer = Senal.Crema,
+    onTertiaryContainer = Senal.SalviaOscura,
+    background = Senal.Fondo,
     onBackground = Senal.Tinta,
-    surface = Senal.Papel,
+    surface = Senal.Fondo,
     onSurface = Senal.Tinta,
-    surfaceVariant = Color(0xFFDDE2EC),
+    surfaceVariant = Senal.SalviaClara,
     onSurfaceVariant = Senal.TintaSuave,
     surfaceContainerLowest = Senal.Tarjeta,
     surfaceContainerLow = Senal.Tarjeta,
     surfaceContainer = Senal.Tarjeta,
     surfaceContainerHigh = Senal.Tarjeta,
     surfaceContainerHighest = Senal.Tarjeta,
-    outline = Color(0xFF9AA0B8),
-    outlineVariant = Color(0xFFD3D8E3),
+    outline = Color(0xFF8FA39A),
+    outlineVariant = Color(0xFFE2E7E3),
     error = Senal.Aviso,
     errorContainer = Senal.Luz,
     onErrorContainer = Senal.Tinta,
 )
 
 private val Oscuro = darkColorScheme(
-    // De noche los botones normales son claros, no amarillos: el amarillo queda solo para "te toca".
-    primary = Senal.Papel,
-    onPrimary = Senal.Tinta,
-    primaryContainer = Senal.Noche,
-    onPrimaryContainer = Senal.Papel,
-    secondary = Senal.Papel,
-    onSecondary = Senal.Tinta,
-    secondaryContainer = Senal.NocheTarjeta,
-    onSecondaryContainer = Senal.Papel,
-    tertiary = Color(0xFF5FD39C),
-    onTertiary = Senal.Tinta,
-    tertiaryContainer = Color(0xFF3A3420),
-    onTertiaryContainer = Senal.Papel,
+    // De noche los botones son salvia claro, no amarillos: el amarillo queda solo para "te toca".
+    primary = Color(0xFF9CC3B1),
+    onPrimary = Senal.Noche,
+    primaryContainer = Senal.NocheSalvia,
+    onPrimaryContainer = Color(0xFFE6EFEA),
+    secondary = Color(0xFFB9D3C7),
+    onSecondary = Senal.Noche,
+    secondaryContainer = Senal.NocheSalvia,
+    onSecondaryContainer = Color(0xFFE6EFEA),
+    tertiary = Color(0xFF7FD3A9),
+    onTertiary = Senal.Noche,
+    tertiaryContainer = Color(0xFF3A3427),
+    onTertiaryContainer = Color(0xFFF4ECDD),
     background = Senal.Noche,
-    onBackground = Senal.Papel,
+    onBackground = Color(0xFFE9EEEB),
     surface = Senal.Noche,
-    onSurface = Senal.Papel,
+    onSurface = Color(0xFFE9EEEB),
     surfaceVariant = Senal.NocheTarjeta,
-    onSurfaceVariant = Color(0xFFB4B9D0),
+    onSurfaceVariant = Color(0xFFB2C0BA),
     surfaceContainerLowest = Senal.NocheTarjeta,
     surfaceContainerLow = Senal.NocheTarjeta,
     surfaceContainer = Senal.NocheTarjeta,
     surfaceContainerHigh = Senal.NocheTarjeta,
     surfaceContainerHighest = Senal.NocheTarjeta,
-    outline = Color(0xFF6E7393),
-    outlineVariant = Color(0xFF33375A),
+    outline = Color(0xFF6C7F77),
+    outlineVariant = Color(0xFF2F3A35),
     error = Color(0xFFFF8A80),
     errorContainer = Senal.Luz,
     onErrorContainer = Senal.Tinta,
@@ -130,10 +137,10 @@ private val Tipos = Typography(
 
 private val Formas = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(22.dp),
-    extraLarge = RoundedCornerShape(28.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(20.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(32.dp),
 )
 
 @Composable

@@ -1,5 +1,6 @@
 package app.insistente.routine
 
+import androidx.compose.foundation.layout.safeDrawingPadding
 import android.content.Context
 import android.os.Bundle
 import android.view.WindowManager
@@ -207,7 +208,7 @@ private fun RoutineScreen(routineId: Long, onUserResponded: () -> Unit, onClose:
     }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.safeDrawingPadding().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(routine.name, style = MaterialTheme.typography.displaySmall, modifier = Modifier.padding(top = 24.dp))
             Text(
                 when {

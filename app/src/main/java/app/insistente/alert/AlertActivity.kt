@@ -1,5 +1,6 @@
 package app.insistente.alert
 
+import app.insistente.ui.Letra
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.safeDrawingPadding
 import android.os.Bundle
@@ -189,7 +190,7 @@ private fun AlertCard(
             onClick = onStart,
             shape = MaterialTheme.shapes.large,
             modifier = Modifier.fillMaxWidth().height(80.dp),
-        ) { Text("Empezar ahora", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold) }
+        ) { Text("Empezar ahora", fontSize = Letra.enorme, fontWeight = FontWeight.ExtraBold) }
         if (confirming) {
             ConfirmDoneStep(
                 title = task.title,
@@ -206,13 +207,13 @@ private fun AlertCard(
                 shape = MaterialTheme.shapes.large,
                 border = BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface),
                 modifier = Modifier.fillMaxWidth().height(64.dp),
-            ) { Text("Ya lo hice", fontSize = 21.sp, color = MaterialTheme.colorScheme.onSurface) }
+            ) { Text("Ya lo hice", fontSize = Letra.titulo, color = MaterialTheme.colorScheme.onSurface) }
         }
         TextButton(onClick = onPostpone, modifier = Modifier.fillMaxWidth().height(56.dp)) {
-            Text("Posponer a otra hora…", fontSize = 19.sp, color = MaterialTheme.colorScheme.onSurface)
+            Text("Posponer a otra hora…", fontSize = Letra.grande, color = MaterialTheme.colorScheme.onSurface)
         }
         if (error != null) {
-            Text(error, color = MaterialTheme.colorScheme.error, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text(error, color = MaterialTheme.colorScheme.error, fontSize = Letra.grande, fontWeight = FontWeight.Bold)
         }
     }
 }

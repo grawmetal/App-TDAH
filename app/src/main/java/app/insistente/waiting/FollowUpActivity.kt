@@ -1,5 +1,6 @@
 package app.insistente.waiting
 
+import app.insistente.ui.Letra
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.safeDrawingPadding
 import android.content.Context
@@ -83,29 +84,29 @@ private fun FollowUpScreen(onNothingLeft: () -> Unit) {
                     val who = task.waitingFor ?: "la otra persona"
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text("¿Ya te respondió $who?", fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
-                            Text(task.title, fontSize = 18.sp)
+                            Text("¿Ya te respondió $who?", fontSize = Letra.titular, fontWeight = FontWeight.SemiBold)
+                            Text(task.title, fontSize = Letra.grande)
                             if (task.id !in saidNo) {
                                 Button(
                                     onClick = { scope.launch { FollowUpActions.answer(context, task, true, null) } },
                                     modifier = Modifier.fillMaxWidth().height(60.dp),
-                                ) { Text("Sí, ya respondió", fontSize = 21.sp) }
+                                ) { Text("Sí, ya respondió", fontSize = Letra.titulo) }
                                 OutlinedButton(
                                     onClick = { saidNo = saidNo + task.id },
                                     modifier = Modifier.fillMaxWidth().height(60.dp),
-                                ) { Text("No, todavía no", fontSize = 21.sp) }
+                                ) { Text("No, todavía no", fontSize = Letra.titulo) }
                             } else {
                                 Button(
                                     onClick = { openWhatsApp(context, whatsAppMessage(who, task.title)) },
                                     modifier = Modifier.fillMaxWidth().height(60.dp),
-                                ) { Text("Mandar mensaje", fontSize = 21.sp) }
+                                ) { Text("Mandar mensaje", fontSize = Letra.titulo) }
                                 OutlinedButton(
                                     onClick = {
                                         val tomorrow = System.currentTimeMillis() + 24 * 60 * 60_000L
                                         scope.launch { FollowUpActions.answer(context, task, false, tomorrow) }
                                     },
                                     modifier = Modifier.fillMaxWidth().height(60.dp),
-                                ) { Text("Preguntar otra vez mañana", fontSize = 19.sp) }
+                                ) { Text("Preguntar otra vez mañana", fontSize = Letra.grande) }
                                 TextButton(onClick = {
                                     pickDateTime(context, System.currentTimeMillis() + 24 * 60 * 60_000L) { at ->
                                         if (at > System.currentTimeMillis()) {
@@ -114,7 +115,7 @@ private fun FollowUpScreen(onNothingLeft: () -> Unit) {
                                             android.widget.Toast.makeText(context, "Esa hora ya pasó. Elige una más tarde.", android.widget.Toast.LENGTH_LONG).show()
                                         }
                                     }
-                                }) { Text("Elegir otro día", fontSize = 18.sp) }
+                                }) { Text("Elegir otro día", fontSize = Letra.grande) }
                             }
                         }
                     }

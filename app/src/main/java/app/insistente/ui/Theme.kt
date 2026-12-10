@@ -116,6 +116,19 @@ private val Oscuro = darkColorScheme(
     onErrorContainer = Senal.Negro,
 )
 
+/**
+ * Escala de tamaños de letra. Toda la app usa solo estos pasos, para que se vea pareja.
+ * Son los mismos tamaños que la tipografía del tema (Tipos).
+ */
+object Letra {
+    val chica = 14.sp    // notas pequeñas y discretas
+    val normal = 16.sp   // texto secundario
+    val grande = 18.sp   // texto principal y botones chicos
+    val titulo = 22.sp   // títulos de tarjeta y botones grandes
+    val titular = 24.sp  // botones muy grandes
+    val enorme = 28.sp   // lo más importante de la pantalla
+}
+
 private fun estilo(size: Int, weight: FontWeight, line: Float = 1.3f) =
     TextStyle(fontFamily = Atkinson, fontWeight = weight, fontSize = size.sp, lineHeight = (size * line).sp)
 

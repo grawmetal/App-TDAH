@@ -1,5 +1,6 @@
 package app.insistente.verify
 
+import app.insistente.ui.Letra
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.safeDrawingPadding
 import android.os.Bundle
@@ -106,10 +107,10 @@ private fun VerifyScreen(onNothingLeft: () -> Unit) {
                 items(due, key = { it.id }) { task ->
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text(task.title, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
+                            Text(task.title, fontSize = Letra.enorme, fontWeight = FontWeight.SemiBold)
                             if (needsProof?.id == task.id) {
-                                Text("Esta es muy importante. Toma una foto como prueba.", fontSize = 19.sp)
-                                if (cameraError) Text("No se pudo abrir la cámara.", fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                                Text("Esta es muy importante. Toma una foto como prueba.", fontSize = Letra.grande)
+                                if (cameraError) Text("No se pudo abrir la cámara.", fontSize = Letra.grande, fontWeight = FontWeight.Bold)
                                 Button(
                                     onClick = {
                                         val uri = ProofCapture.newPhotoUri(context, task.id)
@@ -119,8 +120,8 @@ private fun VerifyScreen(onNothingLeft: () -> Unit) {
                                         cameraError = runCatching { camera.launch(uri) }.isFailure
                                     },
                                     modifier = Modifier.fillMaxWidth().height(64.dp),
-                                ) { Text("Tomar foto", fontSize = 22.sp) }
-                                TextButton(onClick = { askExtra = task }) { Text("No puedo tomar foto", fontSize = 17.sp) }
+                                ) { Text("Tomar foto", fontSize = Letra.titulo) }
+                                TextButton(onClick = { askExtra = task }) { Text("No puedo tomar foto", fontSize = Letra.grande) }
                             } else {
                                 val sayYes = {
                                     if (canClose(task)) scope.launch { VerifyActions.yes(context, task) }
@@ -132,11 +133,11 @@ private fun VerifyScreen(onNothingLeft: () -> Unit) {
                                 else Button(
                                     onClick = sayYes,
                                     modifier = Modifier.fillMaxWidth().height(64.dp),
-                                ) { Text("Sí, lo hice", fontSize = 22.sp) }
+                                ) { Text("Sí, lo hice", fontSize = Letra.titulo) }
                                 OutlinedButton(
                                     onClick = { scope.launch { VerifyActions.no(context, task) } },
                                     modifier = Modifier.fillMaxWidth().height(64.dp),
-                                ) { Text("No, todavía no", fontSize = 22.sp) }
+                                ) { Text("No, todavía no", fontSize = Letra.titulo) }
                             }
                         }
                     }
@@ -149,7 +150,7 @@ private fun VerifyScreen(onNothingLeft: () -> Unit) {
         AlertDialog(
             onDismissRequest = { askExtra = null },
             title = { Text("¿De verdad lo hiciste?") },
-            text = { Text("\"${task.title}\" es muy importante. Confirma solo si de verdad está hecho.", fontSize = 18.sp) },
+            text = { Text("\"${task.title}\" es muy importante. Confirma solo si de verdad está hecho.", fontSize = Letra.grande) },
             confirmButton = {
                 TextButton(onClick = {
                     scope.launch { VerifyActions.yes(context, task, ProofCapture.CONFIRMED_WITHOUT_PHOTO) }

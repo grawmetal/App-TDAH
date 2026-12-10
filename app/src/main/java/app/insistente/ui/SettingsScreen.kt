@@ -58,10 +58,10 @@ fun SettingsScreen(onBack: () -> Unit, onPermissions: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
 
-        Text("¿Qué tanto insiste la alarma?", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        Text("¿Qué tanto insiste la alarma?", fontSize = Letra.titulo, fontWeight = FontWeight.SemiBold)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(Intensity.SOFT to "Suave", Intensity.MEDIUM to "Media", Intensity.STRONG to "Fuerte").forEach { (i, label) ->
-                FilterChip(selected = s.intensity == i, onClick = { save(s.copy(intensity = i)) }, label = { Text(label, fontSize = 18.sp) })
+                FilterChip(selected = s.intensity == i, onClick = { save(s.copy(intensity = i)) }, label = { Text(label, fontSize = Letra.grande) })
             }
         }
         Text(
@@ -70,61 +70,61 @@ fun SettingsScreen(onBack: () -> Unit, onPermissions: () -> Unit) {
                 Intensity.MEDIUM -> "Pantalla completa a los 8 min. Repite cada 5 min."
                 Intensity.SOFT -> "Pantalla completa a los 15 min. Repite cada 10 min."
             },
-            fontSize = 16.sp,
+            fontSize = Letra.normal,
         )
 
-        Text("Pantalla de la mañana", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        Text("Pantalla de la mañana", fontSize = Letra.titulo, fontWeight = FontWeight.SemiBold)
         OutlinedButton(onClick = {
             TimePickerDialog(context, { _, h, m -> save(s.copy(morningHour = h, morningMinute = m)) },
                 s.morningHour, s.morningMinute, DateFormat.is24HourFormat(context)).show()
-        }) { Text("%02d:%02d".format(s.morningHour, s.morningMinute), fontSize = 19.sp) }
+        }) { Text("%02d:%02d".format(s.morningHour, s.morningMinute), fontSize = Letra.grande) }
 
-        Text("Preguntar \"¿Seguro que lo hiciste?\" después de", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        Text("Preguntar \"¿Seguro que lo hiciste?\" después de", fontSize = Letra.titulo, fontWeight = FontWeight.SemiBold)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(5, 10, 15, 30).forEach { m ->
-                FilterChip(selected = s.verifyMinutes == m, onClick = { save(s.copy(verifyMinutes = m)) }, label = { Text("$m min", fontSize = 18.sp) })
+                FilterChip(selected = s.verifyMinutes == m, onClick = { save(s.copy(verifyMinutes = m)) }, label = { Text("$m min", fontSize = Letra.grande) })
             }
         }
 
-        Text("Recordarme tareas sin fecha cada", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        Text("Recordarme tareas sin fecha cada", fontSize = Letra.titulo, fontWeight = FontWeight.SemiBold)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(1, 2, 3, 7).forEach { d ->
                 FilterChip(
                     selected = s.nudgeEveryDays == d,
                     onClick = { save(s.copy(nudgeEveryDays = d)) },
-                    label = { Text(if (d == 1) "1 día" else "$d días", fontSize = 18.sp) },
+                    label = { Text(if (d == 1) "1 día" else "$d días", fontSize = Letra.grande) },
                 )
             }
         }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Resumen de noche", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                Text("A las 9 pm, lo que tienes mañana.", fontSize = 16.sp)
+                Text("Resumen de noche", fontSize = Letra.titulo, fontWeight = FontWeight.SemiBold)
+                Text("A las 9 pm, lo que tienes mañana.", fontSize = Letra.normal)
             }
             Switch(checked = s.nightSummary, onCheckedChange = { save(s.copy(nightSummary = it)) })
         }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Confirmar \"Ya lo hice\" manteniendo oprimido", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                Text("Hay que dejar el dedo 10 segundos. Te da tiempo de pensarlo.", fontSize = 16.sp)
+                Text("Confirmar \"Ya lo hice\" manteniendo oprimido", fontSize = Letra.titulo, fontWeight = FontWeight.SemiBold)
+                Text("Hay que dejar el dedo 10 segundos. Te da tiempo de pensarlo.", fontSize = Letra.normal)
             }
             Switch(checked = s.holdToConfirm, onCheckedChange = { save(s.copy(holdToConfirm = it)) })
         }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("En silencio, solo vibrar", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                Text("Si el celular está en silencio o vibración, la alarma no suena: vibra y sale en pantalla.", fontSize = 16.sp)
+                Text("En silencio, solo vibrar", fontSize = Letra.titulo, fontWeight = FontWeight.SemiBold)
+                Text("Si el celular está en silencio o vibración, la alarma no suena: vibra y sale en pantalla.", fontSize = Letra.normal)
             }
             Switch(checked = s.respectSilent, onCheckedChange = { save(s.copy(respectSilent = it)) })
         }
 
-        Text("Wi-Fi de casa", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        Text("Wi-Fi de casa", fontSize = Letra.titulo, fontWeight = FontWeight.SemiBold)
         HomeWifiSetting()
 
-        OutlinedButton(onClick = onPermissions) { Text("Revisar permisos", fontSize = 18.sp) }
+        OutlinedButton(onClick = onPermissions) { Text("Revisar permisos", fontSize = Letra.grande) }
     }
     }
 }

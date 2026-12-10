@@ -1,5 +1,6 @@
 package app.insistente.routine
 
+import app.insistente.ui.Letra
 import androidx.compose.foundation.layout.safeDrawingPadding
 import android.content.Context
 import android.os.Bundle
@@ -218,17 +219,17 @@ private fun RoutineScreen(routineId: Long, onUserResponded: () -> Unit, onClose:
                 },
                 style = MaterialTheme.typography.titleLarge,
             )
-            message?.let { Text(it, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error) }
+            message?.let { Text(it, fontSize = Letra.grande, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error) }
             LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.weight(1f)) {
                 items(items, key = { it.id }) { item ->
                     val log = todayLogs.firstOrNull { it.itemId == item.id }
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(item.name, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+                            Text(item.name, fontSize = Letra.titular, fontWeight = FontWeight.SemiBold)
                             if (log != null) {
                                 Text(
                                     (if (log.outcome == Outcome.TAKEN) "Tomada a las " else if (repeats) "Saltada esta vez, a las " else "Saltada hoy, a las ") + hhmm(log.at),
-                                    fontSize = 18.sp,
+                                    fontSize = Letra.grande,
                                     fontWeight = FontWeight.Bold,
                                 )
                             }
@@ -240,11 +241,11 @@ private fun RoutineScreen(routineId: Long, onUserResponded: () -> Unit, onClose:
                                         scope.launch { message = RoutineActions.mark(context, item, Outcome.TAKEN) }
                                     },
                                     modifier = Modifier.fillMaxWidth().height(64.dp),
-                                ) { Text("Sí, ya la tomé", fontSize = 22.sp) }
+                                ) { Text("Sí, ya la tomé", fontSize = Letra.titulo) }
                             }
                             // Saltar es discreto y pide confirmación: no se toca por nervios.
                             if (log == null) TextButton(onClick = { onUserResponded(); skipping = item }) {
-                                Text(if (repeats) "Esta vez no la tomo…" else "Hoy no la tomo…", fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(if (repeats) "Esta vez no la tomo…" else "Hoy no la tomo…", fontSize = Letra.normal, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
@@ -258,7 +259,7 @@ private fun RoutineScreen(routineId: Long, onUserResponded: () -> Unit, onClose:
                     },
                     shape = MaterialTheme.shapes.large,
                     modifier = Modifier.fillMaxWidth().height(80.dp),
-                ) { Text(if (one) "Voy a tomarla" else "Voy a tomarlas", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold) }
+                ) { Text(if (one) "Voy a tomarla" else "Voy a tomarlas", fontSize = Letra.enorme, fontWeight = FontWeight.ExtraBold) }
                 Text(
                     "En $CONFIRM_AFTER_MINUTES minutos te pregunto si ya la${if (one) "" else "s"} tomaste.",
                     style = MaterialTheme.typography.bodyMedium,
@@ -272,14 +273,14 @@ private fun RoutineScreen(routineId: Long, onUserResponded: () -> Unit, onClose:
                     },
                     border = BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface),
                     modifier = Modifier.fillMaxWidth().height(64.dp),
-                ) { Text("Todavía no, pregúntame en $CONFIRM_AFTER_MINUTES min", fontSize = 19.sp, color = MaterialTheme.colorScheme.onSurface) }
+                ) { Text("Todavía no, pregúntame en $CONFIRM_AFTER_MINUTES min", fontSize = Letra.grande, color = MaterialTheme.colorScheme.onSurface) }
             }
             if (!complete) {
                 OutlinedButton(
                     onClick = { onUserResponded(); snoozing = true },
                     border = BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface),
                     modifier = Modifier.fillMaxWidth().height(64.dp),
-                ) { Text("Ahora no puedo", fontSize = 21.sp, color = MaterialTheme.colorScheme.onSurface) }
+                ) { Text("Ahora no puedo", fontSize = Letra.titulo, color = MaterialTheme.colorScheme.onSurface) }
             }
         }
     }
@@ -290,7 +291,7 @@ private fun RoutineScreen(routineId: Long, onUserResponded: () -> Unit, onClose:
             title = { Text(if (repeats) "¿Seguro que esta vez no tomas \"${item.name}\"?" else "¿Seguro que hoy no tomas \"${item.name}\"?") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Si solo no puedes ahora, mejor usa \"Ahora no puedo\".", fontSize = 17.sp)
+                    Text("Si solo no puedes ahora, mejor usa \"Ahora no puedo\".", fontSize = Letra.grande)
                     ConfirmByGesture(onConfirmed = {
                         scope.launch { message = RoutineActions.mark(context, item, Outcome.SKIPPED) }
                         skipping = null
@@ -298,7 +299,7 @@ private fun RoutineScreen(routineId: Long, onUserResponded: () -> Unit, onClose:
                 }
             },
             confirmButton = {},
-            dismissButton = { TextButton(onClick = { skipping = null }) { Text("Volver", fontSize = 18.sp) } },
+            dismissButton = { TextButton(onClick = { skipping = null }) { Text("Volver", fontSize = Letra.grande) } },
         )
     }
 
@@ -315,7 +316,7 @@ private fun RoutineScreen(routineId: Long, onUserResponded: () -> Unit, onClose:
                                 scope.launch { RoutineActions.snooze(context, routine, min); onClose() }
                             },
                             modifier = Modifier.fillMaxWidth().height(60.dp),
-                        ) { Text(label, fontSize = 20.sp) }
+                        ) { Text(label, fontSize = Letra.titulo) }
                     }
                     if (homeSsid != null) {
                         Button(
@@ -324,14 +325,14 @@ private fun RoutineScreen(routineId: Long, onUserResponded: () -> Unit, onClose:
                                 scope.launch { RoutineActions.pauseNotHome(context, routine); onClose() }
                             },
                             modifier = Modifier.fillMaxWidth().height(60.dp),
-                        ) { Text("Al llegar a casa", fontSize = 20.sp) }
+                        ) { Text("Al llegar a casa", fontSize = Letra.titulo) }
                     } else {
-                        Text("Para \"Al llegar a casa\", elige tu Wi-Fi en Ajustes.", fontSize = 15.sp)
+                        Text("Para \"Al llegar a casa\", elige tu Wi-Fi en Ajustes.", fontSize = Letra.normal)
                     }
                 }
             },
             confirmButton = {},
-            dismissButton = { TextButton(onClick = { snoozing = false }) { Text("Volver", fontSize = 18.sp) } },
+            dismissButton = { TextButton(onClick = { snoozing = false }) { Text("Volver", fontSize = Letra.grande) } },
         )
     }
 }

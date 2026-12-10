@@ -1,5 +1,6 @@
 package app.insistente.morning
 
+import app.insistente.ui.Letra
 import androidx.compose.foundation.layout.safeDrawingPadding
 import android.content.Intent
 import android.os.Bundle
@@ -94,7 +95,7 @@ private fun MorningScreen(undatedIds: Set<Long>, onOpenTask: () -> Unit, onSeen:
                 }
             }
             Button(onClick = onSeen, modifier = Modifier.fillMaxWidth().height(72.dp)) {
-                Text("Ya la vi", fontSize = 24.sp)
+                Text("Ya la vi", fontSize = Letra.titular)
             }
         }
     }
@@ -102,15 +103,15 @@ private fun MorningScreen(undatedIds: Set<Long>, onOpenTask: () -> Unit, onSeen:
 
 @Composable
 private fun Section(title: String) {
-    Text(title, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+    Text(title, fontSize = Letra.titulo, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
 }
 
 @Composable
 private fun MorningCard(task: TaskEntity, detail: String?, onOpen: () -> Unit) {
     Card(Modifier.fillMaxWidth().clickable(onClick = onOpen)) {
         Column(Modifier.padding(16.dp)) {
-            Text(task.nextStep?.takeIf { it.isNotBlank() } ?: task.title, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
-            if (detail != null) Text(detail, fontSize = 17.sp)
+            Text(task.nextStep?.takeIf { it.isNotBlank() } ?: task.title, fontSize = Letra.titulo, fontWeight = FontWeight.SemiBold)
+            if (detail != null) Text(detail, fontSize = Letra.grande)
         }
     }
 }

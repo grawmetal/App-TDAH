@@ -89,7 +89,7 @@ fun SwipeToConfirm(label: String, onConfirmed: () -> Unit, modifier: Modifier = 
         )
         Text(
             if (done) "Listo" else label,
-            fontSize = 20.sp,
+            fontSize = Letra.titulo,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.align(Alignment.Center).padding(start = thumb),

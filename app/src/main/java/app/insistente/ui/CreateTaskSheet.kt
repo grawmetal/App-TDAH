@@ -69,7 +69,7 @@ fun CreateTaskSheet(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Nueva tarea", fontSize = 24.sp) },
+        title = { Text("Nueva tarea", fontSize = Letra.titular) },
         text = {
             Column(
                 Modifier.verticalScroll(rememberScrollState()),
@@ -79,7 +79,7 @@ fun CreateTaskSheet(
                     value = title,
                     onValueChange = { title = it },
                     placeholder = { Text("¿Qué tienes que hacer?") },
-                    textStyle = androidx.compose.ui.text.TextStyle(fontSize = 20.sp),
+                    textStyle = androidx.compose.ui.text.TextStyle(fontSize = Letra.titulo),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Sentences,
@@ -89,47 +89,47 @@ fun CreateTaskSheet(
                     modifier = Modifier.fillMaxWidth().focusRequester(focus),
                 )
                 if (!more) {
-                    TextButton(onClick = { more = true }) { Text("Más opciones", fontSize = 18.sp) }
+                    TextButton(onClick = { more = true }) { Text("Más opciones", fontSize = Letra.grande) }
                 } else {
-                    Text("¿Cuándo?", fontSize = 18.sp)
+                    Text("¿Cuándo?", fontSize = Letra.grande)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = {
                             pickDateTime(context, dueAt ?: (System.currentTimeMillis() + 60 * 60_000)) { dueAt = it }
-                        }) { Text(dueAt?.let { formatWhen(it) } ?: "Elegir día y hora", fontSize = 16.sp) }
+                        }) { Text(dueAt?.let { formatWhen(it) } ?: "Elegir día y hora", fontSize = Letra.normal) }
                         if (dueAt != null) TextButton(onClick = { dueAt = null }) { Text("Quitar") }
                     }
-                    Text("¿Por qué me importa?", fontSize = 18.sp)
+                    Text("¿Por qué me importa?", fontSize = Letra.grande)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         reasonLabels.forEach { (r, label) ->
                             FilterChip(
                                 selected = reason == r,
                                 onClick = { reason = if (reason == r) null else r },
-                                label = { Text(label, fontSize = 16.sp) },
+                                label = { Text(label, fontSize = Letra.normal) },
                             )
                         }
                     }
-                    Text("¿Cuánto tardo?", fontSize = 18.sp)
+                    Text("¿Cuánto tardo?", fontSize = Letra.grande)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         durationLabels.forEach { (d, label) ->
                             FilterChip(
                                 selected = duration == d,
                                 onClick = { duration = if (duration == d) null else d },
-                                label = { Text(label, fontSize = 16.sp) },
+                                label = { Text(label, fontSize = Letra.normal) },
                             )
                         }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Muy importante (pide prueba)", fontSize = 18.sp, modifier = Modifier.weight(1f))
+                        Text("Muy importante (pide prueba)", fontSize = Letra.grande, modifier = Modifier.weight(1f))
                         Switch(checked = important, onCheckedChange = { important = it })
                     }
                 }
             }
         },
         confirmButton = {
-            Button(onClick = save, enabled = validateNewTask(title)) { Text("Guardar", fontSize = 18.sp) }
+            Button(onClick = save, enabled = validateNewTask(title)) { Text("Guardar", fontSize = Letra.grande) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancelar", fontSize = 18.sp) }
+            TextButton(onClick = onDismiss) { Text("Cancelar", fontSize = Letra.grande) }
         },
     )
 }

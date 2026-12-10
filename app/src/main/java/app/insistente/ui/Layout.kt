@@ -77,7 +77,7 @@ fun BottomNav(current: Section, onSelect: (Section) -> Unit) {
                 selected = s == current,
                 onClick = { onSelect(s) },
                 icon = { Icon(s.icon, contentDescription = null) },
-                label = { Text(s.label, fontSize = 15.sp, fontWeight = FontWeight.Bold) },
+                label = { Text(s.label, fontSize = Letra.normal, fontWeight = FontWeight.Bold) },
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
                     selectedTextColor = MaterialTheme.colorScheme.onSurface,
@@ -116,7 +116,7 @@ fun BigButton(text: String, onClick: () -> Unit, enabled: Boolean = true) {
         enabled = enabled,
         shape = MaterialTheme.shapes.large,
         modifier = Modifier.fillMaxWidth().height(64.dp),
-    ) { Text(text, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold) }
+    ) { Text(text, fontSize = Letra.titulo, fontWeight = FontWeight.ExtraBold) }
 }
 
 /** Botón secundario: verde clarito, se nota menos que el principal. */
@@ -130,5 +130,5 @@ fun SoftButton(text: String, onClick: () -> Unit) {
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         ),
         modifier = Modifier.fillMaxWidth().height(56.dp),
-    ) { Text(text, fontSize = 19.sp, fontWeight = FontWeight.Bold) }
+    ) { Text(text, fontSize = Letra.grande, fontWeight = FontWeight.Bold) }
 }

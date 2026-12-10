@@ -152,7 +152,7 @@ private fun RoutineEditor(routine: RoutineEntity?, initialItems: List<String>, o
                         FilterChip(
                             selected = everyHours == h,
                             onClick = { everyHours = h },
-                            label = { Text(if (h == 0) "Una vez al día" else "Cada $h horas", fontSize = 17.sp) },
+                            label = { Text(if (h == 0) "Una vez al día" else "Cada $h horas", fontSize = Letra.grande) },
                             shape = MaterialTheme.shapes.small,
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = MaterialTheme.colorScheme.primary,
@@ -173,7 +173,7 @@ private fun RoutineEditor(routine: RoutineEntity?, initialItems: List<String>, o
                 itemNames.forEachIndexed { i, n ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(n, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { itemNames.removeAt(i) }) { Text("Quitar", fontSize = 16.sp) }
+                        TextButton(onClick = { itemNames.removeAt(i) }) { Text("Quitar", fontSize = Letra.normal) }
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -181,7 +181,7 @@ private fun RoutineEditor(routine: RoutineEntity?, initialItems: List<String>, o
                         shape = MaterialTheme.shapes.small, modifier = Modifier.weight(1f))
                     TextButton(onClick = {
                         if (newItem.isNotBlank()) { itemNames.add(newItem.trim()); newItem = "" }
-                    }) { Text("Agregar", fontSize = 17.sp) }
+                    }) { Text("Agregar", fontSize = Letra.grande) }
                 }
             }
 
@@ -205,7 +205,7 @@ private fun RoutineEditor(routine: RoutineEntity?, initialItems: List<String>, o
                         context.app.db.routineDao().delete(routine.id)
                         onDone()
                     }
-                }) { Text("Borrar esta rutina", fontSize = 17.sp, color = MaterialTheme.colorScheme.error) }
+                }) { Text("Borrar esta rutina", fontSize = Letra.grande, color = MaterialTheme.colorScheme.error) }
             }
         }
         BottomActions {

@@ -48,12 +48,12 @@ fun HomeWifiSetting() {
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(if (home != null) "Tu casa: \"$home\"" else "Aún no eliges el Wi-Fi de tu casa.", fontSize = 17.sp)
-        Text("Hazlo una vez, estando en casa. Sirve para todas las rutinas.", fontSize = 15.sp)
+        Text(if (home != null) "Tu casa: \"$home\"" else "Aún no eliges el Wi-Fi de tu casa.", fontSize = Letra.grande)
+        Text("Hazlo una vez, estando en casa. Sirve para todas las rutinas.", fontSize = Letra.normal)
         OutlinedButton(onClick = {
             if (HomeWifi.hasLocationPermission(context)) scope.launch { saveNow() }
             else askLocation.launch(Manifest.permission.ACCESS_FINE_LOCATION)
-        }) { Text(if (home != null) "Cambiar al Wi-Fi de ahora" else "Usar este Wi-Fi como mi casa", fontSize = 17.sp) }
-        msg?.let { Text(it, fontSize = 16.sp) }
+        }) { Text(if (home != null) "Cambiar al Wi-Fi de ahora" else "Usar este Wi-Fi como mi casa", fontSize = Letra.grande) }
+        msg?.let { Text(it, fontSize = Letra.normal) }
     }
 }

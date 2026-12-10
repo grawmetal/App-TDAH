@@ -192,20 +192,20 @@ private fun TaskCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box {
-                    TextButton(onClick = { menu = true }) { Text("Más…", fontSize = 17.sp) }
+                    TextButton(onClick = { menu = true }) { Text("Más…", fontSize = Letra.grande) }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         if (t.status != TaskStatus.TO_CONFIRM) {
                             DropdownMenuItem(
-                                text = { Text("Avancé un poco", fontSize = 18.sp) },
+                                text = { Text("Avancé un poco", fontSize = Letra.grande) },
                                 onClick = { menu = false; onAdvance() },
                             )
                             DropdownMenuItem(
-                                text = { Text("Esperando a alguien", fontSize = 18.sp) },
+                                text = { Text("Esperando a alguien", fontSize = Letra.grande) },
                                 onClick = { menu = false; onWait() },
                             )
                         }
                         DropdownMenuItem(
-                            text = { Text("Borrar", fontSize = 18.sp, color = MaterialTheme.colorScheme.error) },
+                            text = { Text("Borrar", fontSize = Letra.grande, color = MaterialTheme.colorScheme.error) },
                             onClick = { menu = false; onDelete() },
                         )
                     }
@@ -218,7 +218,7 @@ private fun TaskCard(
                             containerColor = MaterialTheme.colorScheme.secondaryContainer,
                             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                         ),
-                    ) { Text("Ya lo hice", fontSize = 17.sp) }
+                    ) { Text("Ya lo hice", fontSize = Letra.grande) }
                 }
             }
         }

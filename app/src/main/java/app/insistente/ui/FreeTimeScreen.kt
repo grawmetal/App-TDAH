@@ -50,7 +50,7 @@ fun FreeTimeScreen(tasks: List<TaskEntity>, onStart: (TaskEntity) -> Unit, onBac
         if (m == null) {
             timeOptions.forEach { (value, label) ->
                 Button(onClick = { minutes = value }, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth().height(72.dp)) {
-                    Text(label, fontSize = 24.sp)
+                    Text(label, fontSize = Letra.titular)
                 }
             }
         } else {
@@ -60,21 +60,21 @@ fun FreeTimeScreen(tasks: List<TaskEntity>, onStart: (TaskEntity) -> Unit, onBac
                 Text(
                     if (skip.isEmpty()) "Nada cabe en ese tiempo. ¿Quieres ver tus tareas?"
                     else "Ya no hay más sugerencias. ¿Quieres ver tus tareas?",
-                    fontSize = 24.sp,
+                    fontSize = Letra.titular,
                 )
                 Button(onClick = onBack, modifier = Modifier.fillMaxWidth().height(64.dp)) {
-                    Text("Ver mis tareas", fontSize = 22.sp)
+                    Text("Ver mis tareas", fontSize = Letra.titulo)
                 }
             } else {
                 picks.forEach { t ->
                     SoftCard {
                         run {
-                            Text(t.nextStep?.takeIf { it.isNotBlank() } ?: t.title, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+                            Text(t.nextStep?.takeIf { it.isNotBlank() } ?: t.title, fontSize = Letra.titular, fontWeight = FontWeight.SemiBold)
                             val why = reasonHint(t.reason)
                                 ?: if (t.dueAt != null && t.dueAt < now) "Ya se pasó su fecha." else null
-                            if (why != null) Text(why, fontSize = 18.sp)
+                            if (why != null) Text(why, fontSize = Letra.grande)
                             Button(onClick = { onStart(t) }, modifier = Modifier.fillMaxWidth().height(60.dp)) {
-                                Text("Empezar", fontSize = 22.sp)
+                                Text("Empezar", fontSize = Letra.titulo)
                             }
                         }
                     }
@@ -82,7 +82,7 @@ fun FreeTimeScreen(tasks: List<TaskEntity>, onStart: (TaskEntity) -> Unit, onBac
                 OutlinedButton(
                     onClick = { skip = skip + picks.map { it.id } },
                     modifier = Modifier.fillMaxWidth().height(60.dp),
-                ) { Text("Otra sugerencia", fontSize = 20.sp) }
+                ) { Text("Otra sugerencia", fontSize = Letra.titulo) }
             }
         }
     }

@@ -76,7 +76,8 @@ private val Claro = lightColorScheme(
     surfaceContainer = Senal.Tarjeta,
     surfaceContainerHigh = Senal.Tarjeta,
     surfaceContainerHighest = Senal.Tarjeta,
-    outline = Senal.Periwinkle,
+    // Bordes de botones y campos: periwinkle más oscuro, para que se vean bien (contraste 4:1).
+    outline = Color(0xFF6475AE),
     outlineVariant = Color(0xFFDCE3F2),
     error = Senal.Aviso,
     errorContainer = Senal.Luz,

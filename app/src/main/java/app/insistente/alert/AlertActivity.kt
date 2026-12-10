@@ -1,5 +1,6 @@
 package app.insistente.alert
 
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.safeDrawingPadding
 import android.os.Bundle
 import android.view.WindowManager
@@ -123,14 +124,15 @@ private fun AlertScreen(onUserResponded: () -> Unit, onNothingLeft: () -> Unit) 
     }
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-        Column(Modifier.safeDrawingPadding().padding(horizontal = 24.dp, vertical = 20.dp)) {
+        Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp, vertical = 20.dp)) {
             Spacer(Modifier.height(32.dp))
             Text(
                 if (due.size == 1) "Te toca" else "Te tocan ${due.size}",
                 style = MaterialTheme.typography.titleLarge,
             )
             Spacer(Modifier.height(8.dp))
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(24.dp)) {
+            // La tarea y sus botones se acomodan abajo, donde llega el pulgar.
+            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.Bottom)) {
                 items(due, key = { it.id }) { task ->
                     if (task != due.first()) HorizontalDivider(thickness = 2.dp, color = MaterialTheme.colorScheme.onSurface)
                     AlertCard(

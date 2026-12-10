@@ -1,5 +1,6 @@
 package app.insistente.waiting
 
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.safeDrawingPadding
 import android.content.Context
 import android.os.Bundle
@@ -72,11 +73,12 @@ private fun FollowUpScreen(onNothingLeft: () -> Unit) {
     LaunchedEffect(due.isEmpty()) { if (due.isEmpty()) onNothingLeft() }
 
     Surface(Modifier.fillMaxSize()) {
-        Column(Modifier.safeDrawingPadding().padding(20.dp)) {
+        Column(Modifier.fillMaxSize().safeDrawingPadding().padding(20.dp)) {
             Spacer(Modifier.height(24.dp))
             Text("Seguimientos", style = MaterialTheme.typography.headlineLarge)
             Spacer(Modifier.height(16.dp))
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            // Las tarjetas se acomodan abajo, donde llega el pulgar.
+            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.Bottom)) {
                 items(due, key = { it.id }) { task ->
                     val who = task.waitingFor ?: "la otra persona"
                     Card(Modifier.fillMaxWidth()) {

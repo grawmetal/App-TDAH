@@ -1,5 +1,6 @@
 package app.insistente.verify
 
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.safeDrawingPadding
 import android.os.Bundle
 import android.view.WindowManager
@@ -96,11 +97,12 @@ private fun VerifyScreen(onNothingLeft: () -> Unit) {
     LaunchedEffect(due.isEmpty()) { if (due.isEmpty()) onNothingLeft() }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.secondaryContainer) {
-        Column(Modifier.safeDrawingPadding().padding(20.dp)) {
+        Column(Modifier.fillMaxSize().safeDrawingPadding().padding(20.dp)) {
             Spacer(Modifier.height(24.dp))
             Text("¿Seguro que lo hiciste?", style = MaterialTheme.typography.headlineLarge)
             Spacer(Modifier.height(16.dp))
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            // Las tarjetas se acomodan abajo, donde llega el pulgar.
+            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.Bottom)) {
                 items(due, key = { it.id }) { task ->
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

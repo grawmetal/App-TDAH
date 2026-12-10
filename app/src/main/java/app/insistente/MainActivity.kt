@@ -1,5 +1,9 @@
 package app.insistente
 
+import app.insistente.ui.Section
+import app.insistente.ui.BottomNav
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.isImeVisible
 import android.Manifest
 import android.os.Build
 import android.os.Bundle
@@ -90,9 +94,9 @@ class MainActivity : ComponentActivity() {
 
                 // Tareas, Rutinas y Ajustes llevan el menú abajo, al alcance del pulgar.
                 val section = when (screen) {
-                    Screen.LIST -> app.insistente.ui.Section.TASKS
-                    Screen.ROUTINES -> app.insistente.ui.Section.ROUTINES
-                    Screen.SETTINGS -> app.insistente.ui.Section.SETTINGS
+                    Screen.LIST -> Section.TASKS
+                    Screen.ROUTINES -> Section.ROUTINES
+                    Screen.SETTINGS -> Section.SETTINGS
                     else -> null
                 }
                 Surface(Modifier.fillMaxSize(), color = androidx.compose.material3.MaterialTheme.colorScheme.background) {
@@ -132,13 +136,13 @@ class MainActivity : ComponentActivity() {
                   }
                   // Con el teclado abierto, el menú se esconde para dejar espacio a lo que escribes.
                   @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-                  val imeOpen = androidx.compose.foundation.layout.WindowInsets.isImeVisible
+                  val imeOpen = WindowInsets.isImeVisible
                   if (section != null && !imeOpen) {
-                      app.insistente.ui.BottomNav(section) { picked ->
+                      BottomNav(section) { picked ->
                           screen = when (picked) {
-                              app.insistente.ui.Section.TASKS -> Screen.LIST
-                              app.insistente.ui.Section.ROUTINES -> Screen.ROUTINES
-                              app.insistente.ui.Section.SETTINGS -> Screen.SETTINGS
+                              Section.TASKS -> Screen.LIST
+                              Section.ROUTINES -> Screen.ROUTINES
+                              Section.SETTINGS -> Screen.SETTINGS
                           }
                       }
                   }

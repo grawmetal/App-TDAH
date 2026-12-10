@@ -18,30 +18,30 @@ import androidx.compose.ui.unit.sp
 import app.insistente.R
 
 /**
- * Idea del diseño: "salvia".
- * La app es calmada: verde salvia, crema y tarjetas blancas con mucho aire, como una libreta tranquila.
- * Cuando es hora de algo, la pantalla entera se pinta de amarillo (la señal). Ese es el único momento fuerte.
+ * Idea del diseño: los colores que eligió Jean.
+ * Lila, azul marino, periwinkle y turquesa sobre un fondo casi blanco, con tarjetas blancas.
+ * El amarillo es solo para lo importante: alarmas, rutinas y tareas que se pasaron.
  */
 object Senal {
-    val Salvia = Color(0xFF5E8473)      // encabezados y botones principales
-    val SalviaOscura = Color(0xFF3F5E51) // texto sobre crema, botón presionado
-    val SalviaClara = Color(0xFFDCE7E1)  // fondos suaves, botón secundario
-    val Crema = Color(0xFFF4ECDD)        // etiquetas y elegido
-    val Fondo = Color(0xFFF5F6F3)        // fondo de la app
+    val Lila = Color(0xFF8981D5)        // encabezados
+    val Marino = Color(0xFF264173)      // botones principales y texto fuerte
+    val Periwinkle = Color(0xFF94A5DB)  // botones secundarios y menú
+    val Turquesa = Color(0xFF88D7CD)    // etiquetas tranquilas
+    val Fondo = Color(0xFFF4FAFB)       // fondo de la app
+    val Negro = Color(0xFF000000)       // texto
     val Tarjeta = Color(0xFFFFFFFF)
-    val Tinta = Color(0xFF1F2B26)        // texto
-    val TintaSuave = Color(0xFF5B6964)   // texto secundario
-    val Luz = Color(0xFFFFC21A)          // la señal: alarmas y rutinas
-    val Hecho = Color(0xFF2F7D5B)        // tomada / hecha
-    val Aviso = Color(0xFFB3261E)        // errores
+    val TintaSuave = Color(0xFF3F4A66)  // texto secundario
+    val Luz = Color(0xFFFFD23F)         // amarillo de alerta: combina con el lila (su opuesto) y el turquesa
+    val Hecho = Color(0xFF1E7368)       // turquesa oscuro, para texto de "hecho"
+    val Aviso = Color(0xFFB3261E)       // errores
 
-    // Compatibilidad con pantallas que usan estos nombres
+    // Nombres que usan otras pantallas
+    val Tinta = Marino
     val Papel = Fondo
 
     // Modo oscuro
-    val Noche = Color(0xFF151B18)
-    val NocheTarjeta = Color(0xFF222B27)
-    val NocheSalvia = Color(0xFF2E4A3F)
+    val Noche = Color(0xFF0E1630)
+    val NocheTarjeta = Color(0xFF1A2547)
 }
 
 private val Atkinson = FontFamily(
@@ -52,66 +52,67 @@ private val Atkinson = FontFamily(
 )
 
 private val Claro = lightColorScheme(
-    primary = Senal.Salvia,
+    primary = Senal.Marino,
     onPrimary = Color.White,
-    primaryContainer = Senal.Salvia,
-    onPrimaryContainer = Color.White,
-    secondary = Senal.SalviaOscura,
+    // El encabezado: lila con letra negra (se lee mejor que blanca sobre lila).
+    primaryContainer = Senal.Lila,
+    onPrimaryContainer = Senal.Negro,
+    secondary = Senal.Marino,
     onSecondary = Color.White,
-    secondaryContainer = Senal.SalviaClara,
-    onSecondaryContainer = Senal.SalviaOscura,
+    secondaryContainer = Senal.Periwinkle,
+    onSecondaryContainer = Senal.Negro,
     tertiary = Senal.Hecho,
     onTertiary = Color.White,
-    tertiaryContainer = Senal.Crema,
-    onTertiaryContainer = Senal.SalviaOscura,
+    tertiaryContainer = Senal.Turquesa,
+    onTertiaryContainer = Senal.Negro,
     background = Senal.Fondo,
-    onBackground = Senal.Tinta,
+    onBackground = Senal.Negro,
     surface = Senal.Fondo,
-    onSurface = Senal.Tinta,
-    surfaceVariant = Senal.SalviaClara,
+    onSurface = Senal.Negro,
+    surfaceVariant = Color(0xFFE3E8F5),
     onSurfaceVariant = Senal.TintaSuave,
     surfaceContainerLowest = Senal.Tarjeta,
     surfaceContainerLow = Senal.Tarjeta,
     surfaceContainer = Senal.Tarjeta,
     surfaceContainerHigh = Senal.Tarjeta,
     surfaceContainerHighest = Senal.Tarjeta,
-    outline = Color(0xFF8FA39A),
-    outlineVariant = Color(0xFFE2E7E3),
+    outline = Senal.Periwinkle,
+    outlineVariant = Color(0xFFDCE3F2),
     error = Senal.Aviso,
     errorContainer = Senal.Luz,
-    onErrorContainer = Senal.Tinta,
+    onErrorContainer = Senal.Negro,
 )
 
 private val Oscuro = darkColorScheme(
-    // De noche los botones son salvia claro, no amarillos: el amarillo queda solo para "te toca".
-    primary = Color(0xFF9CC3B1),
+    // De noche: fondo marino oscuro, botones lila claro. El amarillo sigue solo para lo importante.
+    primary = Color(0xFFB3ADEB),
     onPrimary = Senal.Noche,
-    primaryContainer = Senal.NocheSalvia,
-    onPrimaryContainer = Color(0xFFE6EFEA),
-    secondary = Color(0xFFB9D3C7),
+    primaryContainer = Senal.Marino,
+    onPrimaryContainer = Color.White,
+    secondary = Color(0xFFB8C4EC),
     onSecondary = Senal.Noche,
-    secondaryContainer = Senal.NocheSalvia,
-    onSecondaryContainer = Color(0xFFE6EFEA),
-    tertiary = Color(0xFF7FD3A9),
+    secondaryContainer = Color(0xFF34447A),
+    onSecondaryContainer = Color.White,
+    tertiary = Senal.Turquesa,
     onTertiary = Senal.Noche,
-    tertiaryContainer = Color(0xFF3A3427),
-    onTertiaryContainer = Color(0xFFF4ECDD),
+    tertiaryContainer = Color(0xFF1E4F4A),
+    onTertiaryContainer = Color(0xFFDDF5F1),
     background = Senal.Noche,
-    onBackground = Color(0xFFE9EEEB),
+    onBackground = Color(0xFFEAF0FA),
     surface = Senal.Noche,
-    onSurface = Color(0xFFE9EEEB),
+    onSurface = Color(0xFFEAF0FA),
     surfaceVariant = Senal.NocheTarjeta,
-    onSurfaceVariant = Color(0xFFB2C0BA),
+    onSurfaceVariant = Color(0xFFB9C3DD),
     surfaceContainerLowest = Senal.NocheTarjeta,
     surfaceContainerLow = Senal.NocheTarjeta,
     surfaceContainer = Senal.NocheTarjeta,
     surfaceContainerHigh = Senal.NocheTarjeta,
     surfaceContainerHighest = Senal.NocheTarjeta,
-    outline = Color(0xFF6C7F77),
-    outlineVariant = Color(0xFF2F3A35),
+    outline = Color(0xFF6D7BA8),
+    outlineVariant = Color(0xFF2A365C),
     error = Color(0xFFFF8A80),
     errorContainer = Senal.Luz,
-    onErrorContainer = Senal.Tinta,
+    onErrorContainer = Senal.Negro,
 )
 
 private fun estilo(size: Int, weight: FontWeight, line: Float = 1.3f) =

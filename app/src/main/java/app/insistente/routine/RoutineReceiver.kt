@@ -208,8 +208,10 @@ class RoutineReceiver : BroadcastReceiver() {
                 b.setCategory(NotificationCompat.CATEGORY_REMINDER)
                     .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                     .setOnlyAlertOnce(false)
-                    .addAction(0, if (pendingCount == 1) "Sí, ya la tomé" else "Sí, ya las tomé", yes)
-                    .addAction(0, "Todavía no", later)
+                // Con varias, se eligen en la pantalla: así lo que falte sigue insistiendo.
+                if (pendingCount == 1) b.addAction(0, "Sí, ya la tomé", yes)
+                else b.addAction(0, "Elegir cuáles tomé", openPi)
+                b.addAction(0, "Todavía no", later)
             }
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
                 ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED

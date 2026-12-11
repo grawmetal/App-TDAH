@@ -1,5 +1,6 @@
 package app.insistente.routine
 
+import androidx.compose.ui.Alignment
 import app.insistente.ui.Letra
 import androidx.compose.foundation.layout.safeDrawingPadding
 import android.content.Context
@@ -245,7 +246,7 @@ private fun RoutineScreen(routineId: Long, onUserResponded: () -> Unit, onClose:
                     val log = todayLogs.firstOrNull { it.itemId == item.id }
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(item.name, fontSize = Letra.titular, fontWeight = FontWeight.SemiBold)
+                            Text(item.name, fontSize = Letra.titulo, fontWeight = FontWeight.SemiBold)
                             if (log != null) {
                                 Text(
                                     (if (log.outcome == Outcome.TAKEN) "Tomada a las " else if (repeats) "Saltada esta vez, a las " else "Saltada hoy, a las ") + hhmm(log.at),
@@ -263,9 +264,23 @@ private fun RoutineScreen(routineId: Long, onUserResponded: () -> Unit, onClose:
                                     modifier = Modifier.fillMaxWidth().height(64.dp),
                                 ) { Text("Sí, ya la tomé", fontSize = Letra.titulo) }
                             }
-                            // Saltar es discreto y pide confirmación: no se toca por nervios.
-                            if (log == null) TextButton(onClick = { onUserResponded(); skipping = item }) {
-                                Text(if (repeats) "Esta vez no la tomo…" else "Hoy no la tomo…", fontSize = Letra.normal, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (log == null) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    // Saltar es discreto y pide confirmación: no se toca por nervios.
+                                    TextButton(onClick = { onUserResponded(); skipping = item }, modifier = Modifier.weight(1f)) {
+                                        Text(if (repeats) "Esta vez no la tomo…" else "Hoy no la tomo…", fontSize = Letra.normal, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    // Con varias medicinas: marca solo las que ya tomaste; las demás siguen insistiendo.
+                                    if (!confirming) {
+                                        androidx.compose.material3.FilledTonalButton(
+                                            onClick = {
+                                                onUserResponded()
+                                                scope.launch { message = RoutineActions.mark(context, item, Outcome.TAKEN) }
+                                            },
+                                            shape = MaterialTheme.shapes.small,
+                                        ) { Text("Ya la tomé", fontSize = Letra.grande) }
+                                    }
+                                }
                             }
                         }
                     }

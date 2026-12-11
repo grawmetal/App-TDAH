@@ -121,33 +121,34 @@ private val Oscuro = darkColorScheme(
  * Son los mismos tamaños que la tipografía del tema (Tipos).
  */
 object Letra {
-    val chica = 14.sp    // notas pequeñas y discretas
-    val normal = 16.sp   // texto secundario
-    val grande = 18.sp   // texto principal y botones chicos
-    val titulo = 22.sp   // títulos de tarjeta y botones grandes
-    val titular = 24.sp  // botones muy grandes
-    val enorme = 28.sp   // lo más importante de la pantalla
+    val chica = 13.sp    // notas pequeñas y discretas
+    val normal = 15.sp   // texto secundario
+    val grande = 16.sp   // texto principal y botones chicos
+    val titulo = 18.sp   // títulos de tarjeta y botones grandes
+    val titular = 20.sp  // botones muy grandes
+    val enorme = 24.sp   // lo más importante de la pantalla
 }
 
 private fun estilo(size: Int, weight: FontWeight, line: Float = 1.3f) =
     TextStyle(fontFamily = Atkinson, fontWeight = weight, fontSize = size.sp, lineHeight = (size * line).sp)
 
+// Letra un poco más chica (Jean la sentía muy grande), pero sigue siendo cómoda de leer.
 private val Tipos = Typography(
-    displayLarge = estilo(44, FontWeight.ExtraBold, 1.1f),
-    displayMedium = estilo(40, FontWeight.ExtraBold, 1.1f),
-    displaySmall = estilo(36, FontWeight.ExtraBold, 1.12f),
-    headlineLarge = estilo(32, FontWeight.ExtraBold, 1.15f),
-    headlineMedium = estilo(28, FontWeight.ExtraBold, 1.18f),
-    headlineSmall = estilo(24, FontWeight.Bold, 1.2f),
-    titleLarge = estilo(22, FontWeight.Bold, 1.25f),
-    titleMedium = estilo(18, FontWeight.Bold),
-    titleSmall = estilo(16, FontWeight.Bold),
-    bodyLarge = estilo(18, FontWeight.Normal, 1.4f),
-    bodyMedium = estilo(16, FontWeight.Normal, 1.4f),
-    bodySmall = estilo(14, FontWeight.Normal, 1.4f),
-    labelLarge = estilo(18, FontWeight.Bold, 1.2f),
-    labelMedium = estilo(16, FontWeight.Bold, 1.2f),
-    labelSmall = estilo(14, FontWeight.Bold, 1.2f),
+    displayLarge = estilo(36, FontWeight.ExtraBold, 1.1f),
+    displayMedium = estilo(32, FontWeight.ExtraBold, 1.12f),
+    displaySmall = estilo(28, FontWeight.ExtraBold, 1.15f),
+    headlineLarge = estilo(26, FontWeight.ExtraBold, 1.18f),
+    headlineMedium = estilo(24, FontWeight.ExtraBold, 1.2f),
+    headlineSmall = estilo(20, FontWeight.Bold, 1.25f),
+    titleLarge = estilo(18, FontWeight.Bold, 1.3f),
+    titleMedium = estilo(16, FontWeight.Bold),
+    titleSmall = estilo(15, FontWeight.Bold),
+    bodyLarge = estilo(16, FontWeight.Normal, 1.4f),
+    bodyMedium = estilo(15, FontWeight.Normal, 1.4f),
+    bodySmall = estilo(13, FontWeight.Normal, 1.4f),
+    labelLarge = estilo(16, FontWeight.Bold, 1.2f),
+    labelMedium = estilo(14, FontWeight.Bold, 1.2f),
+    labelSmall = estilo(12, FontWeight.Bold, 1.2f),
 )
 
 private val Formas = Shapes(

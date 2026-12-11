@@ -1,5 +1,7 @@
 package app.insistente.routine
 
+import app.insistente.alert.Avisos
+import app.insistente.alert.avisoLabel
 import android.Manifest
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
@@ -104,12 +106,16 @@ class RoutineReceiver : BroadcastReceiver() {
             if (isConfirming(r, slot)) {
                 // "¿Ya la tomaste?" es un aviso suave: sin sonido fuerte, sin pantalla completa.
                 // Si no contestas, vuelve igual de suave cada 10 minutos.
-                show(context, r, pending.size, Level.NOTIFY, confirming = true)
+                show(context, r, pending.size, Level.NOTIFY, confirming = true, aviso = 0, silent = false)
                 scheduleRing(context, id, Level.NOTIFY, System.currentTimeMillis() + GENTLE_REPEAT_MINUTES * 60_000L)
                 return
             }
             dao.update(r.copy(alertLevel = level.name))
-            show(context, r, pending.size, level, confirming = false)
+            // Si algo más sonó hace poco, este aviso llega en silencio para no amontonar sonidos.
+            val sound = Avisos.claimSound(context)
+            val key = Avisos.routineKey(id, slot)
+            val n = if (sound) Avisos.add(context, key) else Avisos.count(context, key).coerceAtLeast(1)
+            show(context, r, pending.size, level, confirming = false, aviso = n, silent = !sound)
             val intensity = context.app.settingsStore.settings.first().intensity
             val next = EscalationPlanner.next(intensity, level) ?: return
             scheduleRing(context, id, next.level, System.currentTimeMillis() + next.delayMs)
@@ -158,7 +164,9 @@ class RoutineReceiver : BroadcastReceiver() {
 
         private fun notificationId(id: Long) = 1000 + id.toInt()
 
-        private suspend fun show(context: Context, r: RoutineEntity, pendingCount: Int, level: Level, confirming: Boolean) {
+        private suspend fun show(
+            context: Context, r: RoutineEntity, pendingCount: Int, level: Level, confirming: Boolean, aviso: Int, silent: Boolean,
+        ) {
             val open = Intent(context, RoutineActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 .putExtra(EXTRA_ROUTINE_ID, r.id)
@@ -178,8 +186,8 @@ class RoutineReceiver : BroadcastReceiver() {
                     when {
                         confirming && pendingCount == 1 -> "¿Ya la tomaste?"
                         confirming -> "¿Ya las tomaste?"
-                        pendingCount == 1 -> "Falta 1 por marcar"
-                        else -> "Faltan $pendingCount por marcar"
+                        pendingCount == 1 -> "${avisoLabel(aviso)}. Falta 1 por marcar."
+                        else -> "${avisoLabel(aviso)}. Faltan $pendingCount por marcar."
                     },
                 )
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
@@ -188,7 +196,8 @@ class RoutineReceiver : BroadcastReceiver() {
                 .setOngoing(!confirming)
                 .setContentIntent(openPi)
                 .setDeleteIntent(dismissPi)
-            if (fullscreen) b.setFullScreenIntent(openPi, true)
+            if (fullscreen && !silent) b.setFullScreenIntent(openPi, true)
+            if (silent) b.setSilent(true)
             if (confirming) {
                 val yes = context.app.scheduler.broadcast(RoutineReceiver::class.java, ACTION_CONFIRM_TAKEN, "routine-yes/${r.id}") {
                     putExtra(EXTRA_ROUTINE_ID, r.id)
@@ -209,7 +218,7 @@ class RoutineReceiver : BroadcastReceiver() {
                 nmc.cancel(notificationId(r.id))
                 nmc.notify(notificationId(r.id), b.build())
             }
-            if (fullscreen) runCatching { context.startActivity(open) }
+            if (fullscreen && !silent) runCatching { context.startActivity(open) }
         }
     }
 }

@@ -127,15 +127,18 @@ private fun AlertScreen(onUserResponded: () -> Unit, onNothingLeft: () -> Unit) 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp, vertical = 20.dp)) {
             Spacer(Modifier.height(32.dp))
+            // Una a la vez: aunque haya varias, solo ves la primera. Al responderla, aparece la siguiente.
+            val task = due.first()
+            val aviso = Avisos.count(context, Avisos.taskKey(task)).coerceAtLeast(1)
+            Text("Te toca", style = MaterialTheme.typography.titleLarge)
             Text(
-                if (due.size == 1) "Te toca" else "Te tocan ${due.size}",
-                style = MaterialTheme.typography.titleLarge,
+                avisoLabel(aviso) + if (due.size > 1) ". Después vienen ${due.size - 1} más." else ".",
+                style = MaterialTheme.typography.bodyLarge,
             )
             Spacer(Modifier.height(8.dp))
             // La tarea y sus botones se acomodan abajo, donde llega el pulgar.
-            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.Bottom)) {
-                items(due, key = { it.id }) { task ->
-                    if (task != due.first()) HorizontalDivider(thickness = 2.dp, color = MaterialTheme.colorScheme.onSurface)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.Bottom) {
+                androidx.compose.runtime.key(task.id) {
                     AlertCard(
                         task = task,
                         error = errors[task.id],

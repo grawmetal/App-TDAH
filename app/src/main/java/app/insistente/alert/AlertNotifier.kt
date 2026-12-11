@@ -88,8 +88,11 @@ object AlertNotifier {
             Intent(context, AlarmReceiver::class.java).setAction(AlarmReceiver.ACTION_DISMISSED),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val title = if (due.size == 1) displayText(due[0]) else "Tienes ${due.size} tareas esperando"
-        val text = if (due.size == 1) "Tócala para responder" else due.joinToString(" · ") { displayText(it) }
+        // Una a la vez: el aviso nombra la primera y dice cuántas más esperan.
+        val aviso = avisoLabel(Avisos.count(context, Avisos.taskKey(due[0])).coerceAtLeast(1))
+        val title = displayText(due[0])
+        val text = if (due.size == 1) "$aviso. Tócala para responder."
+        else "$aviso. Después vienen ${due.size - 1} más."
 
         val b = NotificationCompat.Builder(context, if (loud) loudChannel(context) else CH_NOTIFY)
             .setSmallIcon(R.drawable.ic_notify)

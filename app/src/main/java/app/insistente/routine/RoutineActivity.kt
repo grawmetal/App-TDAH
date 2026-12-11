@@ -95,6 +95,26 @@ object RoutineActions {
         )
     }
 
+    /**
+     * "Ya la tomé" desde la lista, sin esperar la alarma.
+     * Devuelve el nombre de la toma que se marcó ("de las 20:00"), o null si no había nada que marcar.
+     */
+    suspend fun takeEarly(context: Context, routine: RoutineEntity): String? = markLock.withLock {
+        val dao = context.app.db.routineDao()
+        val now = System.currentTimeMillis()
+        val zone = ZoneId.systemDefault()
+        val items = dao.items(routine.id)
+        val current = routineSlot(routine, now, zone)
+        val slot = takeEarlySlot(routine, now, zone, pendingItems(items, dao.logs(current), current).isNotEmpty())
+            ?: return@withLock null
+        val pending = pendingItems(items, dao.logs(slot), slot)
+        if (pending.isEmpty()) return@withLock null
+        for (item in pending) dao.insertLog(RoutineLog(itemId = item.id, routineDay = slot, outcome = Outcome.TAKEN, at = now))
+        // Si estaba sonando por esta toma, se calla.
+        if (slot == current) RoutineReceiver.stop(context, routine)
+        slotName(routine, slot, zone)
+    }
+
     /** "Ahora no puedo": calla la rutina y vuelve a sonar en [minutes] minutos. */
     suspend fun snooze(context: Context, routine: RoutineEntity, minutes: Int) {
         RoutineReceiver.stop(context, routine)

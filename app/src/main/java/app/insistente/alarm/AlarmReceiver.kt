@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import app.insistente.alert.AlertNotifier
+import app.insistente.alert.Avisos
 import app.insistente.alert.groupDue
 import app.insistente.app
 import app.insistente.data.TaskStatus
@@ -41,7 +42,11 @@ class AlarmReceiver : BroadcastReceiver() {
 
         // Si justo respondiste mientras sonaba, no se vuelve a activar.
         if (dao.setAlertLevelIfPending(task.id, level.name) == 0) return
-        AlertNotifier.show(context, level, alert = true)
+        // Si varias tareas llegan juntas, suena UNA vez y las demás se agregan en silencio.
+        // Cada vez que suena, cuenta como un aviso más para todas las que están esperando.
+        val sound = Avisos.claimSound(context, now)
+        if (sound) for (t in groupDue(dao.all(), now)) Avisos.add(context, Avisos.taskKey(t))
+        AlertNotifier.show(context, level, alert = sound)
 
         val intensity = context.app.settingsStore.settings.first().intensity
         val next = EscalationPlanner.next(intensity, level) ?: return

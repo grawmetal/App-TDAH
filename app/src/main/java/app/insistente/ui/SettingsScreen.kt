@@ -52,7 +52,7 @@ fun SettingsScreen(onBack: () -> Unit, onPermissions: () -> Unit) {
     }
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-    AppHeader("Ajustes", subtitle = "Cómo y cuándo te recuerda la app.")
+    AppHeader("Ajustes")
     Column(
         Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),

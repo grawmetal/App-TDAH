@@ -71,6 +71,23 @@ fun snoozeLabel(minutes: Int): String = when {
     else -> "En $minutes minutos"
 }
 
+/**
+ * "Ya la tomé" desde la lista, sin esperar la alarma: ¿qué toma se marca?
+ * La toma actual si le falta algo. Si ya está completa y la rutina se repite, la siguiente.
+ * Una vez al día y ya marcada hoy: nada (null).
+ */
+fun takeEarlySlot(r: RoutineEntity, nowMs: Long, zone: ZoneId, currentHasPending: Boolean): Long? {
+    val current = routineSlot(r, nowMs, zone)
+    if (currentHasPending) return current
+    if (r.everyHours <= 0) return null
+    return nextRoutineAt(current * 60_000, r, zone) / 60_000
+}
+
+/** Cómo nombrar una toma: "de hoy" (una vez al día) o "de las 20:00" (si se repite). */
+fun slotName(r: RoutineEntity, slot: Long, zone: ZoneId): String =
+    if (r.everyHours <= 0) "de hoy"
+    else "de las " + Instant.ofEpochMilli(slot * 60_000).atZone(zone).toLocalTime().let { "%02d:%02d".format(it.hour, it.minute) }
+
 fun pendingItems(items: List<RoutineItem>, logs: List<RoutineLog>, day: Long): List<RoutineItem> {
     val handled = logs.filter { it.routineDay == day }.map { it.itemId }.toSet()
     return items.filter { it.id !in handled }

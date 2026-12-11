@@ -166,4 +166,25 @@ class RoutinePlannerTest {
         assertEquals("En 5 minutos", snoozeLabel(5))
         assertEquals("En 1 hora", snoozeLabel(60))
     }
+
+    // --- "Ya la tomé" sin esperar la alarma ---
+
+    @Test
+    fun `ya la tome marca la toma actual si le falta algo`() {
+        assertEquals(at(9, 8) / 60_000, takeEarlySlot(every12, at(9, 15), zone, currentHasPending = true))
+    }
+
+    @Test
+    fun `si la actual ya esta marcada marca la siguiente`() {
+        assertEquals(at(9, 20) / 60_000, takeEarlySlot(every12, at(9, 15), zone, currentHasPending = false))
+        assertEquals("de las 20:00", slotName(every12, at(9, 20) / 60_000, zone))
+    }
+
+    @Test
+    fun `una vez al dia ya marcada no marca nada`() {
+        val daily = every12.copy(everyHours = 0)
+        assertEquals(null, takeEarlySlot(daily, at(9, 15), zone, currentHasPending = false))
+        assertEquals(dayD, takeEarlySlot(daily, at(9, 15), zone, currentHasPending = true))
+        assertEquals("de hoy", slotName(daily, dayD, zone))
+    }
 }

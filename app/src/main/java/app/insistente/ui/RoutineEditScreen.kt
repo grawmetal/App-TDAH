@@ -1,5 +1,9 @@
 package app.insistente.ui
 
+import app.insistente.routine.RoutineActions
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FilterChip
@@ -63,6 +67,7 @@ fun RoutineEditScreen(onBack: () -> Unit) {
     val items by remember { dao.observeItems() }.collectAsState(initial = emptyList())
     var editing by remember { mutableStateOf<RoutineEntity?>(null) }
     var creating by remember { mutableStateOf(false) }
+    var askingEarly by remember { mutableStateOf<RoutineEntity?>(null) }
 
     if (creating || editing != null) {
         RoutineEditor(
@@ -73,8 +78,30 @@ fun RoutineEditScreen(onBack: () -> Unit) {
         return
     }
     BackHandler(onBack = onBack)
+    val scope = rememberCoroutineScope()
+    askingEarly?.let { r ->
+        AlertDialog(
+            onDismissRequest = { askingEarly = null },
+            title = { Text("¿Ya tomaste \"${r.name}\"?") },
+            text = { Text("Se marca como tomada y esa alarma ya no suena.", fontSize = Letra.grande) },
+            confirmButton = {
+                TextButton(onClick = {
+                    askingEarly = null
+                    scope.launch {
+                        val which = RoutineActions.takeEarly(context, r)
+                        android.widget.Toast.makeText(
+                            context,
+                            if (which != null) "Listo: marcada la toma $which." else "Ya estaba marcada.",
+                            android.widget.Toast.LENGTH_LONG,
+                        ).show()
+                    }
+                }) { Text("Sí, ya la tomé", fontSize = Letra.grande) }
+            },
+            dismissButton = { TextButton(onClick = { askingEarly = null }) { Text("No", fontSize = Letra.grande) } },
+        )
+    }
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        AppHeader("Rutinas", subtitle = "Lo que se repite: medicinas, vitaminas, rutinas de la noche.")
+        AppHeader("Rutinas")
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -95,7 +122,18 @@ fun RoutineEditScreen(onBack: () -> Unit) {
                     val names = items.filter { it.routineId == r.id }.joinToString(", ") { it.name }
                     Text(names, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (r.pausedUntilHome) Text("En pausa hasta que llegues a casa", style = MaterialTheme.typography.bodyMedium)
-                    Text("Toca para editar", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Toca para editar", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+                        // Sin esperar la alarma: si ya la tomaste, la marcas aquí.
+                        FilledTonalButton(
+                            onClick = { askingEarly = r },
+                            shape = MaterialTheme.shapes.small,
+                            colors = ButtonDefaults.filledTonalButtonColors(
+                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            ),
+                        ) { Text("Ya la tomé", fontSize = Letra.grande) }
+                    }
                 }
             }
         }

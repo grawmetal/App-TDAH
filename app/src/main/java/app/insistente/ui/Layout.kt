@@ -34,7 +34,7 @@ import androidx.compose.ui.unit.sp
 
 /**
  * El encabezado verde de cada pantalla, con esquinas redondas abajo.
- * Es alto a propósito: así lo que se toca queda más abajo, donde llega el pulgar.
+ * Es bajito para no robar espacio; lo que se toca va abajo, donde llega el pulgar.
  */
 @Composable
 fun AppHeader(title: String, subtitle: String? = null, content: (@Composable ColumnScope.() -> Unit)? = null) {
@@ -46,10 +46,10 @@ fun AppHeader(title: String, subtitle: String? = null, content: (@Composable Col
                 RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp),
             )
             .statusBarsPadding()
-            .padding(start = 24.dp, end = 24.dp, top = 48.dp, bottom = 28.dp),
+            .padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 18.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(title, style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
+        Text(title, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
         if (subtitle != null) {
             Text(
                 subtitle,

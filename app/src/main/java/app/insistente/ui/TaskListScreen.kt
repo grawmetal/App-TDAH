@@ -79,6 +79,24 @@ fun TaskListScreen(
             contentPadding = PaddingValues(top = 16.dp, bottom = 16.dp),
         ) {
             item { PermissionsBanner(permissions, onPermissions) }
+            val now = System.currentTimeMillis()
+            val carried = tasks.count { lateKind(it.dueAt, now) == Late.CARRIED }
+            if (carried > 0) {
+                item {
+                    Column(
+                        Modifier.fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.35f), MaterialTheme.shapes.medium)
+                            .padding(horizontal = 18.dp, vertical = 14.dp),
+                    ) {
+                        Text(greeting(now), style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            if (carried == 1) "Quedó 1 cosa de días pasados. Sin problema: ya está aquí, para hoy."
+                            else "Quedaron $carried cosas de días pasados. Sin problema: ya están aquí, para hoy.",
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
+            }
             if (tasks.isEmpty()) {
                 item {
                     Text(
@@ -132,7 +150,7 @@ fun TaskListScreen(
     }
 }
 
-/** Etiqueta del estado: dice de un vistazo cómo va la tarea. Se pasó = amarillo (la señal). */
+/** Etiqueta del estado: dice de un vistazo cómo va la tarea. "Ya es hora" = amarillo (la señal). Nada de rojo ni culpa. */
 @Composable
 private fun StatusChip(text: String, overdue: Boolean) {
     Text(
@@ -165,15 +183,16 @@ private fun TaskCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
         Column(Modifier.padding(start = 18.dp, end = 10.dp, top = 16.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            val overdue = t.dueAt != null && t.dueAt < now
+            val late = lateKind(t.dueAt, now)
             val chip = when {
                 t.status == TaskStatus.TO_CONFIRM -> "Por confirmar"
                 t.status == TaskStatus.WAITING -> "Esperando"
-                overdue -> "Se pasó"
+                late == Late.TODAY -> "Ya es hora"
+                late == Late.CARRIED -> carriedLabel(t.dueAt!!, now)
                 t.status == TaskStatus.IN_PROGRESS -> "En avance"
                 else -> null
             }
-            if (chip != null) { StatusChip(chip, overdue && chip == "Se pasó"); Spacer(Modifier.height(4.dp)) }
+            if (chip != null) { StatusChip(chip, chip == "Ya es hora"); Spacer(Modifier.height(4.dp)) }
             Text(t.title, style = MaterialTheme.typography.titleLarge)
             if (!t.nextStep.isNullOrBlank()) {
                 Text("Siguiente paso: ${t.nextStep}", style = MaterialTheme.typography.bodyLarge)

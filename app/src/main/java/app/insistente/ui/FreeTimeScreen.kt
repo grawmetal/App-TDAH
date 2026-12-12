@@ -71,7 +71,7 @@ fun FreeTimeScreen(tasks: List<TaskEntity>, onStart: (TaskEntity) -> Unit, onBac
                         run {
                             Text(t.nextStep?.takeIf { it.isNotBlank() } ?: t.title, fontSize = Letra.titular, fontWeight = FontWeight.SemiBold)
                             val why = reasonHint(t.reason)
-                                ?: if (t.dueAt != null && t.dueAt < now) "Ya se pasó su fecha." else null
+                                ?: if (t.dueAt != null && t.dueAt < now) "Viene de antes. Buen momento para sacarla." else null
                             if (why != null) Text(why, fontSize = Letra.grande)
                             Button(onClick = { onStart(t) }, modifier = Modifier.fillMaxWidth().height(60.dp)) {
                                 Text("Empezar", fontSize = Letra.titulo)

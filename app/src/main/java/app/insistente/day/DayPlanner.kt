@@ -27,7 +27,7 @@ fun nextAtHour(now: Long, hour: Int, zone: ZoneId): Long {
     return at.toInstant().toEpochMilli()
 }
 
-/** "Viernes 12 · 2 de 4 hechas" */
+/** "Viernes 12, 2 de 4 hechas" */
 fun daySubtitle(day: LocalDate, done: Int, total: Int, today: LocalDate): String {
     val name = when (day) {
         today -> day.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.forLanguageTag("es"))
@@ -37,6 +37,6 @@ fun daySubtitle(day: LocalDate, done: Int, total: Int, today: LocalDate): String
     }
     return when (total) {
         0 -> name
-        else -> "$name · $done de $total hechas"
+        else -> "$name, $done de $total hechas"
     }
 }

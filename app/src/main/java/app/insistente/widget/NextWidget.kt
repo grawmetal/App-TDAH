@@ -64,9 +64,9 @@ class NextWidget : AppWidgetProvider() {
             val taskAt = task?.dueAt
             return when {
                 taskAt != null && (routine == null || taskAt <= routine.second) ->
-                    NextUp(task.nextStep?.takeIf { it.isNotBlank() } ?: task.title, "${formatWhen(taskAt)} · ${inText(taskAt, now)}")
+                    NextUp(task.nextStep?.takeIf { it.isNotBlank() } ?: task.title, "${formatWhen(taskAt)}, ${inText(taskAt, now)}")
                 routine != null ->
-                    NextUp(routine.first.name, "${formatWhen(routine.second)} · ${inText(routine.second, now)}")
+                    NextUp(routine.first.name, "${formatWhen(routine.second)}, ${inText(routine.second, now)}")
                 else -> null
             }
         }

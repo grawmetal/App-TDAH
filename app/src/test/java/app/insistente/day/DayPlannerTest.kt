@@ -16,7 +16,7 @@ class DayPlannerTest {
     @Test fun nextHourTomorrow() = assertEquals(at(13, 13), nextAtHour(at(12, 13), 13, zone))
     @Test fun subtitle() {
         val today = LocalDate.of(2026, 12, 12)
-        assertEquals("Sábado 12 · 2 de 4 hechas", daySubtitle(today, 2, 4, today))
+        assertEquals("Sábado 12, 2 de 4 hechas", daySubtitle(today, 2, 4, today))
         assertEquals("Mañana", daySubtitle(today.plusDays(1), 0, 0, today))
     }
 }

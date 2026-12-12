@@ -71,12 +71,15 @@ fun FocusScreen(onDone: (FocusSession) -> Unit, onExit: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
+            val face = MaterialTheme.colorScheme.surfaceContainer
+            val center = MaterialTheme.colorScheme.background
+            val ring = MaterialTheme.colorScheme.onSurface
             Box(Modifier.size(260.dp), contentAlignment = Alignment.Center) {
                 Canvas(Modifier.fillMaxSize()) {
                     val stroke = 4.dp.toPx()
                     val r = size.minDimension / 2 - stroke
                     val c = Offset(size.width / 2, size.height / 2)
-                    drawCircle(Senal.Tarjeta, radius = r, center = c)
+                    drawCircle(face, radius = r, center = c)
                     // La parte turquesa es el tiempo que queda; se va comiendo como un reloj.
                     drawArc(
                         color = if (remaining < 0) Senal.Luz else Senal.Turquesa,
@@ -86,11 +89,11 @@ fun FocusScreen(onDone: (FocusSession) -> Unit, onExit: () -> Unit) {
                         topLeft = Offset(c.x - r, c.y - r),
                         size = Size(r * 2, r * 2),
                     )
-                    drawCircle(Senal.Marino, radius = r, center = c, style = Stroke(stroke))
-                    drawCircle(Senal.Fondo, radius = r * 0.6f, center = c)
+                    drawCircle(ring, radius = r, center = c, style = Stroke(stroke))
+                    drawCircle(center, radius = r * 0.6f, center = c)
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(focusClock(remaining), style = MaterialTheme.typography.displaySmall, color = Senal.Marino)
+                    Text(focusClock(remaining), style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onSurface)
                     Text(if (remaining < 0) "de más" else "quedan", style = MaterialTheme.typography.bodyMedium)
                 }
             }

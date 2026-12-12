@@ -128,11 +128,11 @@ fun SettingsScreen(onBack: () -> Unit, onPermissions: () -> Unit) {
         }
 
         Text("Así suena cada aviso", fontSize = Letra.titulo, fontWeight = FontWeight.SemiBold)
-        Text("Toca uno para oírlo. " + if (s.rotateSounds) "Esta semana:" else "Siempre:", fontSize = Letra.normal)
+        Text(if (s.rotateSounds) "Los sonidos de esta semana. La próxima cambian." else "Siempre los mismos.", fontSize = Letra.normal)
         listOf(1 to "Aviso 1", 2 to "Aviso 2", 3 to "Aviso 3 en adelante").forEach { (n, label) ->
             val sonido = Sonidos.para(n, s.rotateSounds)
             OutlinedButton(onClick = { previewSound(context, sonido) }, modifier = Modifier.fillMaxWidth()) {
-                Text("▶  $label · ${sonido.name}", fontSize = Letra.grande, modifier = Modifier.fillMaxWidth())
+                Text("Oír $label: ${sonido.name}", fontSize = Letra.grande, modifier = Modifier.fillMaxWidth())
             }
         }
         ToggleRow("Cambiar sonidos cada semana", "Para que tu cerebro no se acostumbre y los siga oyendo.", s.rotateSounds) {

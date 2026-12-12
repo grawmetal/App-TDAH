@@ -124,6 +124,10 @@ fun SettingsScreen(onBack: () -> Unit, onPermissions: () -> Unit) {
             Switch(checked = s.respectSilent, onCheckedChange = { save(s.copy(respectSilent = it)) })
         }
 
+        ToggleRow("Festejo al terminar", "Un sonido corto y una palomita cuando acabas algo.", s.celebrate) {
+            save(s.copy(celebrate = it))
+        }
+
         Text("Wi-Fi de casa", fontSize = Letra.titulo, fontWeight = FontWeight.SemiBold)
         HomeWifiSetting()
 
@@ -158,5 +162,17 @@ fun SettingsScreen(onBack: () -> Unit, onPermissions: () -> Unit) {
             )
         }
     }
+    }
+}
+
+/** Un ajuste de sí/no: título, explicación corta y el interruptor a la derecha. */
+@Composable
+private fun ToggleRow(title: String, detail: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, fontSize = Letra.titulo, fontWeight = FontWeight.SemiBold)
+            if (detail != null) Text(detail, fontSize = Letra.normal)
+        }
+        Switch(checked = checked, onCheckedChange = onChange)
     }
 }

@@ -1,6 +1,7 @@
 package app.insistente.alert
 
 import app.insistente.ui.Letra
+import app.insistente.ui.CelebrationOverlay
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.safeDrawingPadding
 import android.os.Bundle
@@ -118,11 +119,17 @@ private fun AlertScreen(onUserResponded: () -> Unit, onNothingLeft: () -> Unit) 
         }
     }
 
+    var celebrating by remember { mutableStateOf<String?>(null) }
     val loaded = all ?: return
     val due = groupDue(loaded, now)
-    LaunchedEffect(due.isEmpty()) {
-        if (due.isEmpty()) onNothingLeft()
+    LaunchedEffect(due.isEmpty(), celebrating) {
+        if (due.isEmpty() && celebrating == null) onNothingLeft()
     }
+    celebrating?.let { title ->
+        CelebrationOverlay(title) { celebrating = null }
+        return
+    }
+    if (due.isEmpty()) return
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp, vertical = 20.dp)) {
@@ -147,6 +154,8 @@ private fun AlertScreen(onUserResponded: () -> Unit, onNothingLeft: () -> Unit) 
                             scope.launch { AlertActions.startNow(context, task) }
                         },
                         onDone = {
+                            onUserResponded()
+                            celebrating = task.title
                             scope.launch { AlertActions.markDone(context, task) }
                         },
                         onAskDone = onUserResponded,

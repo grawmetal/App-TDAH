@@ -1,5 +1,6 @@
 package app.insistente.routine
 
+import app.insistente.ui.CelebrationOverlay
 import androidx.compose.ui.Alignment
 import app.insistente.ui.Letra
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -233,8 +234,15 @@ private fun RoutineScreen(routineId: Long, onUserResponded: () -> Unit, onClose:
     val confirming = isConfirming(routine, day)
     val pendingCount = items.count { i -> todayLogs.none { it.itemId == i.id } }
     val one = pendingCount <= 1
-    LaunchedEffect(complete) {
-        if (complete) { onUserResponded(); delay(1_500); onClose() }
+    // Al terminar: festejo si tomaste algo; si todo fue "no la tomo", se cierra sin festejo.
+    if (complete) {
+        LaunchedEffect(Unit) { onUserResponded() }
+        if (todayLogs.any { it.outcome == Outcome.TAKEN }) {
+            CelebrationOverlay(routine.name) { onClose() }
+        } else {
+            LaunchedEffect(Unit) { delay(800); onClose() }
+        }
+        return
     }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {

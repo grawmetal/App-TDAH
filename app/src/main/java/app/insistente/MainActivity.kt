@@ -1,5 +1,6 @@
 package app.insistente
 
+import app.insistente.ui.CelebrationOverlay
 import app.insistente.ui.Section
 import app.insistente.ui.BottomNav
 import androidx.compose.foundation.layout.WindowInsets
@@ -79,6 +80,7 @@ class MainActivity : ComponentActivity() {
                 }
                 val permissions = remember(refresh) { readPermissions(context) }
 
+                var celebrating by remember { mutableStateOf<String?>(null) }
                 var advancing by remember { mutableStateOf<TaskEntity?>(null) }
                 var waitingTask by remember { mutableStateOf<TaskEntity?>(null) }
                 advancing?.let { t ->
@@ -111,7 +113,7 @@ class MainActivity : ComponentActivity() {
                                 vm.create(title, due, reason, duration, important)
                             },
                             onDelete = vm::delete,
-                            onDone = vm::markDone,
+                            onDone = { vm.markDone(it); celebrating = it.title },
                             onFree = { screen = Screen.FREE },
                             onAdvance = { advancing = it },
                             onWait = { waitingTask = it },
@@ -147,6 +149,8 @@ class MainActivity : ComponentActivity() {
                       }
                   }
                   }
+                  // El festejo va encima de todo y se quita solo.
+                  celebrating?.let { title -> CelebrationOverlay(title) { celebrating = null } }
                 }
             }
         }

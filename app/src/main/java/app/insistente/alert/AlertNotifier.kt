@@ -16,7 +16,9 @@ import androidx.core.content.ContextCompat
 import app.insistente.R
 import app.insistente.alarm.AlarmReceiver
 import app.insistente.alarm.Level
+import app.insistente.alarm.EscalationPlanner
 import app.insistente.app
+import kotlinx.coroutines.flow.first
 import app.insistente.data.TaskEntity
 
 /**
@@ -32,6 +34,16 @@ object AlertNotifier {
     /** El canal fuerte que toca ahora: con sonido, o solo vibración si estás en silencio. */
     suspend fun loudChannel(context: Context): String =
         if (alarmShouldSound(context)) CH_ALARM else CH_VIBRATE
+
+    /**
+     * El canal para el aviso número [aviso]. Con "sonidos que cambian" encendido, cada aviso
+     * suena distinto y cambia cada semana. En silencio: solo vibra (o el aviso normal, que respeta el silencio).
+     */
+    suspend fun channelFor(context: Context, loud: Boolean, aviso: Int): String {
+        if (!alarmShouldSound(context)) return if (loud) CH_VIBRATE else CH_NOTIFY
+        if (!context.app.settingsStore.settings.first().rotateSounds) return if (loud) CH_ALARM else CH_NOTIFY
+        return Sonidos.channelId(Sonidos.para(aviso, rotate = true))
+    }
     private const val NOTIFICATION_ID = 1
 
     fun createChannels(context: Context) {
@@ -61,6 +73,7 @@ object AlertNotifier {
             vibrationPattern = longArrayOf(0, 800, 400, 800, 400, 800)
         }
         nm.createNotificationChannels(listOf(notify, alarm, vibrate))
+        Sonidos.createChannels(context)
     }
 
     /**
@@ -88,10 +101,15 @@ object AlertNotifier {
             Intent(context, AlarmReceiver::class.java).setAction(AlarmReceiver.ACTION_DISMISSED),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val title = if (due.size == 1) displayText(due[0]) else "Tienes ${due.size} tareas esperando"
-        val text = if (due.size == 1) "Tócala para responder" else due.joinToString(" · ") { displayText(it) }
+        // Una a la vez: el aviso nombra la primera y dice cuántas más esperan.
+        val n = Avisos.count(context, Avisos.taskKey(due[0])).coerceAtLeast(1)
+        val aviso = avisoLabel(n)
+        val title = displayText(due[0])
+        val text = if (n >= EscalationPlanner.CALM_AFTER_AVISOS) "$aviso. ¿Es muy grande? Tócala y lo vemos."
+        else if (due.size == 1) "$aviso. Tócala para responder."
+        else "$aviso. Después vienen ${due.size - 1} más."
 
-        val b = NotificationCompat.Builder(context, if (loud) loudChannel(context) else CH_NOTIFY)
+        val b = NotificationCompat.Builder(context, channelFor(context, loud, n))
             .setSmallIcon(R.drawable.ic_notify)
             .setContentTitle(title)
             .setContentText(text)
@@ -109,7 +127,7 @@ object AlertNotifier {
         if (hasPermission(context)) {
             // Cambiar de canal en la misma notificación: se quita y se vuelve a poner.
             if (alert) nmc.cancel(NOTIFICATION_ID)
-            nmc.notify(NOTIFICATION_ID, b.build())
+            nmc.notify(NOTIFICATION_ID, if (alert) buildNoticeable(context, b, loud, openAlert) else b.build())
         }
         if (fullscreen && alert) {
             // Si tienes permiso de "mostrar sobre otras apps", la pantalla sale aunque estés usando el teléfono.

@@ -1,5 +1,12 @@
 package app.insistente.ui
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import app.insistente.alert.AvisoLog
+import app.insistente.alert.Sonido
+import app.insistente.alert.Sonidos
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.background
 import android.app.TimePickerDialog
 import android.text.format.DateFormat
 import androidx.activity.compose.BackHandler
@@ -50,17 +57,17 @@ fun SettingsScreen(onBack: () -> Unit, onPermissions: () -> Unit) {
         MorningReceiver.schedule(context, new)
     }
 
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    AppHeader("Ajustes")
     Column(
-        Modifier.fillMaxSize().padding(20.dp).verticalScroll(rememberScrollState()),
+        Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        TextButton(onClick = onBack) { Text("Volver", fontSize = 18.sp) }
-        Text("Ajustes", style = MaterialTheme.typography.headlineLarge)
 
-        Text("¿Qué tanto insiste la alarma?", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        Text("¿Qué tanto insiste la alarma?", fontSize = Letra.titulo, fontWeight = FontWeight.SemiBold)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(Intensity.SOFT to "Suave", Intensity.MEDIUM to "Media", Intensity.STRONG to "Fuerte").forEach { (i, label) ->
-                FilterChip(selected = s.intensity == i, onClick = { save(s.copy(intensity = i)) }, label = { Text(label, fontSize = 18.sp) })
+                FilterChip(selected = s.intensity == i, onClick = { save(s.copy(intensity = i)) }, label = { Text(label, fontSize = Letra.grande) })
             }
         }
         Text(
@@ -69,60 +76,132 @@ fun SettingsScreen(onBack: () -> Unit, onPermissions: () -> Unit) {
                 Intensity.MEDIUM -> "Pantalla completa a los 8 min. Repite cada 5 min."
                 Intensity.SOFT -> "Pantalla completa a los 15 min. Repite cada 10 min."
             },
-            fontSize = 16.sp,
+            fontSize = Letra.normal,
         )
 
-        Text("Pantalla de la mañana", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        Text("Pantalla de la mañana", fontSize = Letra.titulo, fontWeight = FontWeight.SemiBold)
         OutlinedButton(onClick = {
             TimePickerDialog(context, { _, h, m -> save(s.copy(morningHour = h, morningMinute = m)) },
                 s.morningHour, s.morningMinute, DateFormat.is24HourFormat(context)).show()
-        }) { Text("%02d:%02d".format(s.morningHour, s.morningMinute), fontSize = 19.sp) }
+        }) { Text("%02d:%02d".format(s.morningHour, s.morningMinute), fontSize = Letra.grande) }
 
-        Text("Preguntar \"¿Seguro que lo hiciste?\" después de", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        Text("Preguntar \"¿Seguro que lo hiciste?\" después de", fontSize = Letra.titulo, fontWeight = FontWeight.SemiBold)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(5, 10, 15, 30).forEach { m ->
-                FilterChip(selected = s.verifyMinutes == m, onClick = { save(s.copy(verifyMinutes = m)) }, label = { Text("$m min", fontSize = 18.sp) })
+                FilterChip(selected = s.verifyMinutes == m, onClick = { save(s.copy(verifyMinutes = m)) }, label = { Text("$m min", fontSize = Letra.grande) })
             }
         }
 
-        Text("Recordarme tareas sin fecha cada", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        Text("Recordarme tareas sin fecha cada", fontSize = Letra.titulo, fontWeight = FontWeight.SemiBold)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(1, 2, 3, 7).forEach { d ->
                 FilterChip(
                     selected = s.nudgeEveryDays == d,
                     onClick = { save(s.copy(nudgeEveryDays = d)) },
-                    label = { Text(if (d == 1) "1 día" else "$d días", fontSize = 18.sp) },
+                    label = { Text(if (d == 1) "1 día" else "$d días", fontSize = Letra.grande) },
                 )
             }
         }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Resumen de noche", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                Text("A las 9 pm, lo que tienes mañana.", fontSize = 16.sp)
+                Text("Resumen de noche", fontSize = Letra.titulo, fontWeight = FontWeight.SemiBold)
+                Text("A las 9 pm, lo que tienes mañana.", fontSize = Letra.normal)
             }
             Switch(checked = s.nightSummary, onCheckedChange = { save(s.copy(nightSummary = it)) })
         }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Confirmar \"Ya lo hice\" manteniendo oprimido", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                Text("Hay que dejar el dedo 10 segundos. Te da tiempo de pensarlo.", fontSize = 16.sp)
+                Text("Confirmar \"Ya lo hice\" manteniendo oprimido", fontSize = Letra.titulo, fontWeight = FontWeight.SemiBold)
+                Text("Hay que dejar el dedo 10 segundos. Te da tiempo de pensarlo.", fontSize = Letra.normal)
             }
             Switch(checked = s.holdToConfirm, onCheckedChange = { save(s.copy(holdToConfirm = it)) })
         }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("En silencio, solo vibrar", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                Text("Si el celular está en silencio o vibración, la alarma no suena: vibra y sale en pantalla.", fontSize = 16.sp)
+                Text("En silencio, solo vibrar", fontSize = Letra.titulo, fontWeight = FontWeight.SemiBold)
+                Text("Si el celular está en silencio o vibración, la alarma no suena: vibra y sale en pantalla.", fontSize = Letra.normal)
             }
             Switch(checked = s.respectSilent, onCheckedChange = { save(s.copy(respectSilent = it)) })
         }
 
-        Text("Wi-Fi de casa", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        Text("Así suena cada aviso", fontSize = Letra.titulo, fontWeight = FontWeight.SemiBold)
+        Text(if (s.rotateSounds) "Los sonidos de esta semana. La próxima cambian." else "Siempre los mismos.", fontSize = Letra.normal)
+        listOf(1 to "Aviso 1", 2 to "Aviso 2", 3 to "Aviso 3 en adelante").forEach { (n, label) ->
+            val sonido = Sonidos.para(n, s.rotateSounds)
+            OutlinedButton(onClick = { previewSound(context, sonido) }, modifier = Modifier.fillMaxWidth()) {
+                Text("Oír $label: ${sonido.name}", fontSize = Letra.grande, modifier = Modifier.fillMaxWidth())
+            }
+        }
+        ToggleRow("Cambiar sonidos cada semana", "Para que tu cerebro no se acostumbre y los siga oyendo.", s.rotateSounds) {
+            save(s.copy(rotateSounds = it))
+        }
+
+        ToggleRow("Aviso suave 10 min antes", "Sin sonido fuerte, solo una vibración corta. Así la alarma no te toma por sorpresa.", s.preAlert) {
+            save(s.copy(preAlert = it))
+        }
+
+        ToggleRow("Festejo al terminar", "Un sonido corto y una palomita cuando acabas algo.", s.celebrate) {
+            save(s.copy(celebrate = it))
+        }
+
+        Text("Wi-Fi de casa", fontSize = Letra.titulo, fontWeight = FontWeight.SemiBold)
         HomeWifiSetting()
 
-        OutlinedButton(onClick = onPermissions) { Text("Revisar permisos", fontSize = 18.sp) }
+        OutlinedButton(onClick = onPermissions) { Text("Revisar permisos", fontSize = Letra.grande) }
+
+        // Modo de revisión (temporal): versión e historial de avisos. Quitar antes de la versión para amigos.
+        val version = remember {
+            runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "?"
+        }
+        Text("Revisión (temporal)", fontSize = Letra.titulo, fontWeight = FontWeight.SemiBold)
+        Text("Versión de la app: $version", fontSize = Letra.grande)
+        var showLog by remember { mutableStateOf(false) }
+        OutlinedButton(onClick = { showLog = true }) { Text("Ver historial de avisos", fontSize = Letra.grande) }
+        if (showLog) {
+            var lines by remember { mutableStateOf(AvisoLog.read(context)) }
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { showLog = false },
+                title = { Text("Historial de avisos") },
+                text = {
+                    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Lo más nuevo arriba. Sirve para ver si la app avisa de más.", fontSize = Letra.normal)
+                        if (lines.isEmpty()) Text("Todavía no hay avisos guardados.", fontSize = Letra.grande)
+                        lines.forEach { Text(it, fontSize = Letra.chica) }
+                    }
+                },
+                confirmButton = { TextButton(onClick = { showLog = false }) { Text("Cerrar", fontSize = Letra.grande) } },
+                dismissButton = {
+                    TextButton(onClick = { AvisoLog.clear(context); lines = emptyList() }) {
+                        Text("Borrar historial", fontSize = Letra.grande)
+                    }
+                },
+            )
+        }
+    }
+    }
+}
+
+/** Un ajuste de sí/no: título, explicación corta y el interruptor a la derecha. */
+@Composable
+private fun ToggleRow(title: String, detail: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, fontSize = Letra.titulo, fontWeight = FontWeight.SemiBold)
+            if (detail != null) Text(detail, fontSize = Letra.normal)
+        }
+        Switch(checked = checked, onCheckedChange = onChange)
+    }
+}
+
+/** Oír un sonido de aviso en Ajustes (suena una vez). */
+private fun previewSound(context: android.content.Context, s: Sonido) {
+    runCatching {
+        android.media.MediaPlayer.create(context.applicationContext, s.res)?.apply {
+            setOnCompletionListener { it.release() }
+            start()
+        }
     }
 }

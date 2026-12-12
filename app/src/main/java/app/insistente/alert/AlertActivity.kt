@@ -1,5 +1,15 @@
 package app.insistente.alert
 
+import app.insistente.ui.Letra
+import app.insistente.MainActivity
+import app.insistente.focus.Foco
+import app.insistente.focus.defaultFocusMinutes
+import app.insistente.ui.Senal
+import app.insistente.ui.tomorrowSameTime
+import app.insistente.alarm.EscalationPlanner
+import app.insistente.ui.CelebrationOverlay
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.safeDrawingPadding
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -76,6 +86,8 @@ class AlertActivity : ComponentActivity() {
         lifecycleScope.launch {
             val due = groupDue(app.db.taskDao().all(), System.currentTimeMillis())
             if (due.isEmpty()) finish() else startSound()
+            // Ya la estás viendo: el aviso de arriba deja de sonar (si sonaba sin parar por estar viendo un video).
+            AlertNotifier.show(this@AlertActivity, null, alert = false)
         }
     }
 
@@ -115,31 +127,57 @@ private fun AlertScreen(onUserResponded: () -> Unit, onNothingLeft: () -> Unit) 
         }
     }
 
+    var celebrating by remember { mutableStateOf<String?>(null) }
     val loaded = all ?: return
     val due = groupDue(loaded, now)
-    LaunchedEffect(due.isEmpty()) {
-        if (due.isEmpty()) onNothingLeft()
+    LaunchedEffect(due.isEmpty(), celebrating) {
+        if (due.isEmpty() && celebrating == null) onNothingLeft()
     }
+    celebrating?.let { title ->
+        CelebrationOverlay(title) { celebrating = null }
+        return
+    }
+    if (due.isEmpty()) return
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-        Column(Modifier.padding(horizontal = 24.dp, vertical = 20.dp)) {
+        Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp, vertical = 20.dp)) {
             Spacer(Modifier.height(32.dp))
+            // Una a la vez: aunque haya varias, solo ves la primera. Al responderla, aparece la siguiente.
+            val task = due.first()
+            val aviso = Avisos.count(context, Avisos.taskKey(task)).coerceAtLeast(1)
+            Text("Te toca", style = MaterialTheme.typography.titleLarge)
             Text(
-                if (due.size == 1) "Te toca" else "Te tocan ${due.size}",
-                style = MaterialTheme.typography.titleLarge,
+                avisoLabel(aviso) + if (due.size > 1) ". Después vienen ${due.size - 1} más." else ".",
+                style = MaterialTheme.typography.bodyLarge,
             )
             Spacer(Modifier.height(8.dp))
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(24.dp)) {
-                items(due, key = { it.id }) { task ->
-                    if (task != due.first()) HorizontalDivider(thickness = 2.dp, color = MaterialTheme.colorScheme.onSurface)
+            // La tarea y sus botones se acomodan abajo, donde llega el pulgar.
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.Bottom) {
+                androidx.compose.runtime.key(task.id) {
                     AlertCard(
                         task = task,
+                        stuck = aviso >= EscalationPlanner.CALM_AFTER_AVISOS,
                         error = errors[task.id],
+                        onFirstStep = { step ->
+                            onUserResponded()
+                            scope.launch { AlertActions.startWithFirstStep(context, task, step) }
+                            openFocus(context, task, step.trim())
+                        },
+                        onTomorrow = {
+                            onUserResponded()
+                            scope.launch {
+                                val fresh = context.app.db.taskDao().byId(task.id) ?: return@launch
+                                AlertActions.postpone(context, fresh, tomorrowSameTime(fresh.dueAt, System.currentTimeMillis()))
+                            }
+                        },
                         onStart = {
                             onUserResponded()
                             scope.launch { AlertActions.startNow(context, task) }
+                            openFocus(context, task, task.nextStep?.takeIf { it.isNotBlank() } ?: task.title)
                         },
                         onDone = {
+                            onUserResponded()
+                            celebrating = task.title
                             scope.launch { AlertActions.markDone(context, task) }
                         },
                         onAskDone = onUserResponded,
@@ -168,7 +206,10 @@ private fun AlertScreen(onUserResponded: () -> Unit, onNothingLeft: () -> Unit) 
 @Composable
 private fun AlertCard(
     task: TaskEntity,
+    stuck: Boolean,
     error: String?,
+    onFirstStep: (String) -> Unit,
+    onTomorrow: () -> Unit,
     onStart: () -> Unit,
     onDone: () -> Unit,
     onAskDone: () -> Unit,
@@ -178,6 +219,13 @@ private fun AlertCard(
     var confirming by remember { mutableStateOf(false) }
     val holdToConfirm = rememberHoldToConfirm()
     val locked = rememberIsLocked()
+    if (stuck && !confirming) {
+        StuckCard(task, error, onStart, onFirstStep, onPostpone, onTomorrow, onDone = {
+            onAskDone()
+            if (holdToConfirm || locked) confirming = true else onDone()
+        })
+        return
+    }
     Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text(AlertNotifier.displayText(task), style = MaterialTheme.typography.displayMedium)
         if (!task.nextStep.isNullOrBlank()) Text("Es parte de: ${task.title}", style = MaterialTheme.typography.bodyLarge)
@@ -186,7 +234,7 @@ private fun AlertCard(
             onClick = onStart,
             shape = MaterialTheme.shapes.large,
             modifier = Modifier.fillMaxWidth().height(80.dp),
-        ) { Text("Empezar ahora", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold) }
+        ) { Text("Empezar ahora", fontSize = Letra.enorme, fontWeight = FontWeight.ExtraBold) }
         if (confirming) {
             ConfirmDoneStep(
                 title = task.title,
@@ -203,13 +251,99 @@ private fun AlertCard(
                 shape = MaterialTheme.shapes.large,
                 border = BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface),
                 modifier = Modifier.fillMaxWidth().height(64.dp),
-            ) { Text("Ya lo hice", fontSize = 21.sp, color = MaterialTheme.colorScheme.onSurface) }
+            ) { Text("Ya lo hice", fontSize = Letra.titulo, color = MaterialTheme.colorScheme.onSurface) }
         }
         TextButton(onClick = onPostpone, modifier = Modifier.fillMaxWidth().height(56.dp)) {
-            Text("Posponer a otra hora…", fontSize = 19.sp, color = MaterialTheme.colorScheme.onSurface)
+            Text("Posponer a otra hora…", fontSize = Letra.grande, color = MaterialTheme.colorScheme.onSurface)
         }
         if (error != null) {
-            Text(error, color = MaterialTheme.colorScheme.error, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text(error, color = MaterialTheme.colorScheme.error, fontSize = Letra.grande, fontWeight = FontWeight.Bold)
         }
+    }
+}
+
+/**
+ * Después de muchos avisos sin respuesta, la alarma no grita más: pregunta qué pasa.
+ * Casi siempre es que la tarea es muy grande o la hora no sirve.
+ */
+@Composable
+private fun StuckCard(
+    task: TaskEntity,
+    error: String?,
+    onStart: () -> Unit,
+    onFirstStep: (String) -> Unit,
+    onPostpone: () -> Unit,
+    onTomorrow: () -> Unit,
+    onDone: () -> Unit,
+) {
+    var askingStep by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(AlertNotifier.displayText(task), style = MaterialTheme.typography.titleLarge)
+        Text("Llevas rato sin poder. ¿Qué pasa?", style = MaterialTheme.typography.displaySmall)
+        Spacer(Modifier.height(4.dp))
+        ChoiceButton("Es muy grande: ¿cuál es el primer paso?") { askingStep = true }
+        ChoiceButton("Cámbiala de hora", onPostpone)
+        ChoiceButton("Hoy no, pásala a mañana", onTomorrow)
+        Button(
+            onClick = onStart,
+            shape = MaterialTheme.shapes.large,
+            modifier = Modifier.fillMaxWidth().height(72.dp),
+        ) { Text("Empezar ahora", fontSize = Letra.enorme, fontWeight = FontWeight.ExtraBold) }
+        TextButton(onClick = onDone, modifier = Modifier.fillMaxWidth()) {
+            Text("Ya lo hice", fontSize = Letra.grande, color = MaterialTheme.colorScheme.onSurface)
+        }
+        if (error != null) {
+            Text(error, color = MaterialTheme.colorScheme.error, fontSize = Letra.grande, fontWeight = FontWeight.Bold)
+        }
+    }
+    if (askingStep) {
+        var step by remember { mutableStateOf("") }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { askingStep = false },
+            title = { Text("¿Qué es lo más chiquito que puedes hacer ya?") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Algo de 2 minutos. Ejemplo: \"abrir la plantilla\".", fontSize = Letra.normal)
+                    androidx.compose.material3.OutlinedTextField(
+                        value = step,
+                        onValueChange = { step = it },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = step.isNotBlank(), onClick = { askingStep = false; onFirstStep(step) }) {
+                    Text("Empezar con eso", fontSize = Letra.grande)
+                }
+            },
+            dismissButton = { TextButton(onClick = { askingStep = false }) { Text("Volver", fontSize = Letra.grande) } },
+        )
+    }
+}
+
+/** Opción clara y tranquila: fondo blanco, texto marino, a lo ancho. */
+@Composable
+private fun ChoiceButton(text: String, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.large,
+        colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+            containerColor = Senal.Tarjeta,
+            contentColor = Senal.Marino,
+        ),
+        modifier = Modifier.fillMaxWidth().height(56.dp),
+    ) { Text(text, fontSize = Letra.grande, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth()) }
+}
+
+/** "Empezar ahora": arranca el reloj y abre la app en él. */
+private fun openFocus(context: android.content.Context, task: TaskEntity, title: String) {
+    Foco.start(context, task.id, title, defaultFocusMinutes(task.duration?.minutes))
+    runCatching {
+        context.startActivity(
+            android.content.Intent(context, MainActivity::class.java)
+                .putExtra(Foco.EXTRA_OPEN_FOCUS, true)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        )
     }
 }

@@ -3,6 +3,7 @@ package app.insistente.alert
 import android.content.Context
 import app.insistente.alarm.Level
 import app.insistente.app
+import app.insistente.widget.NextWidget
 import app.insistente.data.TaskEntity
 import app.insistente.data.TaskStatus
 import app.insistente.verify.VerifyNotifier
@@ -22,6 +23,10 @@ object AlertActions {
         resolve(context, updated)
         context.app.scheduler.scheduleVerify(updated.id, updated.confirmAt!!)
     }
+
+    /** "Es muy grande": guarda el primer paso y empieza con él (la alarma se calla). */
+    suspend fun startWithFirstStep(context: Context, task: TaskEntity, step: String) =
+        resolve(context, task.copy(nextStep = step.trim(), status = TaskStatus.IN_PROGRESS, alertLevel = null))
 
     /** "Posponer…": solo acepta una hora futura. Devuelve false si la hora ya pasó. */
     suspend fun postpone(context: Context, task: TaskEntity, newTimeMs: Long): Boolean {
@@ -45,5 +50,6 @@ object AlertActions {
         context.app.scheduler.cancel(updated.id)
         context.app.db.taskDao().update(updated)
         AlertNotifier.show(context, null, alert = false)
+        NextWidget.refresh(context)
     }
 }

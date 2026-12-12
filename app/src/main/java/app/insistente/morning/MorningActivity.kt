@@ -1,5 +1,8 @@
 package app.insistente.morning
 
+import app.insistente.day.DayReceiver
+import app.insistente.ui.Letra
+import androidx.compose.foundation.layout.safeDrawingPadding
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -50,6 +53,14 @@ class MorningActivity : ComponentActivity() {
                         finish()
                     },
                     onSeen = { finish() },
+                    onPlanDay = {
+                        startActivity(
+                            Intent(this, MainActivity::class.java)
+                                .putExtra(DayReceiver.EXTRA_OPEN_DAY, true)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                        )
+                        finish()
+                    },
                 )
             }
         }
@@ -61,7 +72,7 @@ class MorningActivity : ComponentActivity() {
 }
 
 @Composable
-private fun MorningScreen(undatedIds: Set<Long>, onOpenTask: () -> Unit, onSeen: () -> Unit) {
+private fun MorningScreen(undatedIds: Set<Long>, onOpenTask: () -> Unit, onSeen: () -> Unit, onPlanDay: () -> Unit) {
     val context = LocalContext.current
     val flow = remember { context.app.db.taskDao().observeAll() }
     val all by flow.collectAsState(initial = null)
@@ -71,7 +82,7 @@ private fun MorningScreen(undatedIds: Set<Long>, onOpenTask: () -> Unit, onSeen:
     val undated = tasks.filter { it.id in undatedIds }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.primaryContainer) {
-        Column(Modifier.padding(20.dp)) {
+        Column(Modifier.safeDrawingPadding().padding(20.dp)) {
             Text("Buenos días", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(top = 24.dp))
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -92,8 +103,11 @@ private fun MorningScreen(undatedIds: Set<Long>, onOpenTask: () -> Unit, onSeen:
                     items(undated, key = { "u${it.id}" }) { MorningCard(it, reasonHint(it.reason), onOpenTask) }
                 }
             }
-            Button(onClick = onSeen, modifier = Modifier.fillMaxWidth().height(72.dp)) {
-                Text("Ya la vi", fontSize = 24.sp)
+            Button(onClick = onPlanDay, modifier = Modifier.fillMaxWidth().height(72.dp)) {
+                Text("Anotar mi día", fontSize = Letra.titular)
+            }
+            androidx.compose.material3.TextButton(onClick = onSeen, modifier = Modifier.fillMaxWidth().height(56.dp)) {
+                Text("Ya la vi", fontSize = Letra.grande)
             }
         }
     }
@@ -101,15 +115,15 @@ private fun MorningScreen(undatedIds: Set<Long>, onOpenTask: () -> Unit, onSeen:
 
 @Composable
 private fun Section(title: String) {
-    Text(title, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+    Text(title, fontSize = Letra.titulo, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
 }
 
 @Composable
 private fun MorningCard(task: TaskEntity, detail: String?, onOpen: () -> Unit) {
     Card(Modifier.fillMaxWidth().clickable(onClick = onOpen)) {
         Column(Modifier.padding(16.dp)) {
-            Text(task.nextStep?.takeIf { it.isNotBlank() } ?: task.title, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
-            if (detail != null) Text(detail, fontSize = 17.sp)
+            Text(task.nextStep?.takeIf { it.isNotBlank() } ?: task.title, fontSize = Letra.titulo, fontWeight = FontWeight.SemiBold)
+            if (detail != null) Text(detail, fontSize = Letra.grande)
         }
     }
 }

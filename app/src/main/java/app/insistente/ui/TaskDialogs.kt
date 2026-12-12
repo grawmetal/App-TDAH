@@ -36,7 +36,7 @@ fun AdvanceDialog(task: TaskEntity, onDismiss: () -> Unit, onSave: (note: String
             }
         },
         confirmButton = {
-            Button(onClick = { onSave(note, next) }, enabled = next.isNotBlank()) { Text("Guardar", fontSize = 18.sp) }
+            Button(onClick = { onSave(note, next) }, enabled = next.isNotBlank()) { Text("Guardar", fontSize = Letra.grande) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
     )
@@ -54,17 +54,17 @@ fun WaitDialog(task: TaskEntity, onDismiss: () -> Unit, onSave: (who: String, fo
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(who, { who = it }, label = { Text("¿A quién?") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                Text("¿Cuándo te pregunto si ya respondió?", fontSize = 17.sp)
+                Text("¿Cuándo te pregunto si ya respondió?", fontSize = Letra.grande)
                 OutlinedButton(onClick = { pickDateTime(context, at) {
                     if (it > System.currentTimeMillis()) at = it
                     else android.widget.Toast.makeText(context, "Esa hora ya pasó. Elige una más tarde.", android.widget.Toast.LENGTH_LONG).show()
                 } }) {
-                    Text(formatWhen(at), fontSize = 17.sp)
+                    Text(formatWhen(at), fontSize = Letra.grande)
                 }
             }
         },
         confirmButton = {
-            Button(onClick = { onSave(who, at) }, enabled = who.isNotBlank()) { Text("Guardar", fontSize = 18.sp) }
+            Button(onClick = { onSave(who, at) }, enabled = who.isNotBlank()) { Text("Guardar", fontSize = Letra.grande) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
     )

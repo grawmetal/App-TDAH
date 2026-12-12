@@ -18,23 +18,30 @@ import androidx.compose.ui.unit.sp
 import app.insistente.R
 
 /**
- * Idea del diseño: "luz de escena".
- * La app es tranquila (papel frío y tinta azul) mientras no pasa nada.
- * Cuando es hora de algo, la pantalla entera se pinta del color de la señal (amarillo),
- * como la luz que avisa al músico que le toca. Ese es el único momento fuerte.
+ * Idea del diseño: los colores que eligió Jean.
+ * Lila, azul marino, periwinkle y turquesa sobre un fondo casi blanco, con tarjetas blancas.
+ * El amarillo es solo para lo importante: alarmas, rutinas y tareas que se pasaron.
  */
 object Senal {
-    val Tinta = Color(0xFF1A1D33)      // texto y botones principales
-    val TintaSuave = Color(0xFF5A6080) // texto secundario
-    val Papel = Color(0xFFEEF1F5)      // fondo de la app
+    val Lila = Color(0xFF8981D5)        // encabezados
+    val Marino = Color(0xFF264173)      // botones principales y texto fuerte
+    val Periwinkle = Color(0xFF94A5DB)  // botones secundarios y menú
+    val Turquesa = Color(0xFF88D7CD)    // etiquetas tranquilas
+    val Fondo = Color(0xFFF4FAFB)       // fondo de la app
+    val Negro = Color(0xFF000000)       // texto
     val Tarjeta = Color(0xFFFFFFFF)
-    val Luz = Color(0xFFFFC21A)        // la señal: alarmas y rutinas
-    val Hecho = Color(0xFF1C7A52)      // tomada / hecha
-    val Aviso = Color(0xFFB3261E)      // errores
+    val TintaSuave = Color(0xFF3F4A66)  // texto secundario
+    val Luz = Color(0xFFFFD23F)         // amarillo de alerta: combina con el lila (su opuesto) y el turquesa
+    val Hecho = Color(0xFF1E7368)       // turquesa oscuro, para texto de "hecho"
+    val Aviso = Color(0xFFB3261E)       // errores
+
+    // Nombres que usan otras pantallas
+    val Tinta = Marino
+    val Papel = Fondo
 
     // Modo oscuro
-    val Noche = Color(0xFF14162A)
-    val NocheTarjeta = Color(0xFF23263F)
+    val Noche = Color(0xFF0E1630)
+    val NocheTarjeta = Color(0xFF1A2547)
 }
 
 private val Atkinson = FontFamily(
@@ -45,95 +52,111 @@ private val Atkinson = FontFamily(
 )
 
 private val Claro = lightColorScheme(
-    primary = Senal.Tinta,
-    onPrimary = Senal.Papel,
-    primaryContainer = Senal.Papel,
-    onPrimaryContainer = Senal.Tinta,
-    secondary = Senal.Tinta,
-    onSecondary = Senal.Papel,
-    secondaryContainer = Color(0xFFDDE2EC),
-    onSecondaryContainer = Senal.Tinta,
+    primary = Senal.Marino,
+    onPrimary = Color.White,
+    // El encabezado: lila con letra negra (se lee mejor que blanca sobre lila).
+    primaryContainer = Senal.Lila,
+    onPrimaryContainer = Senal.Negro,
+    secondary = Senal.Marino,
+    onSecondary = Color.White,
+    secondaryContainer = Senal.Periwinkle,
+    onSecondaryContainer = Senal.Negro,
     tertiary = Senal.Hecho,
     onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFFFE9A8),
-    onTertiaryContainer = Senal.Tinta,
-    background = Senal.Papel,
-    onBackground = Senal.Tinta,
-    surface = Senal.Papel,
-    onSurface = Senal.Tinta,
-    surfaceVariant = Color(0xFFDDE2EC),
+    tertiaryContainer = Senal.Turquesa,
+    onTertiaryContainer = Senal.Negro,
+    background = Senal.Fondo,
+    onBackground = Senal.Negro,
+    surface = Senal.Fondo,
+    onSurface = Senal.Negro,
+    surfaceVariant = Color(0xFFE3E8F5),
     onSurfaceVariant = Senal.TintaSuave,
     surfaceContainerLowest = Senal.Tarjeta,
     surfaceContainerLow = Senal.Tarjeta,
     surfaceContainer = Senal.Tarjeta,
     surfaceContainerHigh = Senal.Tarjeta,
     surfaceContainerHighest = Senal.Tarjeta,
-    outline = Color(0xFF9AA0B8),
-    outlineVariant = Color(0xFFD3D8E3),
+    // Bordes de botones y campos: periwinkle más oscuro, para que se vean bien (contraste 4:1).
+    outline = Color(0xFF6475AE),
+    outlineVariant = Color(0xFFDCE3F2),
     error = Senal.Aviso,
     errorContainer = Senal.Luz,
-    onErrorContainer = Senal.Tinta,
+    onErrorContainer = Senal.Negro,
 )
 
 private val Oscuro = darkColorScheme(
-    // De noche los botones normales son claros, no amarillos: el amarillo queda solo para "te toca".
-    primary = Senal.Papel,
-    onPrimary = Senal.Tinta,
-    primaryContainer = Senal.Noche,
-    onPrimaryContainer = Senal.Papel,
-    secondary = Senal.Papel,
-    onSecondary = Senal.Tinta,
-    secondaryContainer = Senal.NocheTarjeta,
-    onSecondaryContainer = Senal.Papel,
-    tertiary = Color(0xFF5FD39C),
-    onTertiary = Senal.Tinta,
-    tertiaryContainer = Color(0xFF3A3420),
-    onTertiaryContainer = Senal.Papel,
+    // De noche: fondo marino oscuro, botones lila claro. El amarillo sigue solo para lo importante.
+    primary = Color(0xFFB3ADEB),
+    onPrimary = Senal.Noche,
+    primaryContainer = Senal.Marino,
+    onPrimaryContainer = Color.White,
+    secondary = Color(0xFFB8C4EC),
+    onSecondary = Senal.Noche,
+    secondaryContainer = Color(0xFF34447A),
+    onSecondaryContainer = Color.White,
+    tertiary = Senal.Turquesa,
+    onTertiary = Senal.Noche,
+    tertiaryContainer = Color(0xFF1E4F4A),
+    onTertiaryContainer = Color(0xFFDDF5F1),
     background = Senal.Noche,
-    onBackground = Senal.Papel,
+    onBackground = Color(0xFFEAF0FA),
     surface = Senal.Noche,
-    onSurface = Senal.Papel,
+    onSurface = Color(0xFFEAF0FA),
     surfaceVariant = Senal.NocheTarjeta,
-    onSurfaceVariant = Color(0xFFB4B9D0),
+    onSurfaceVariant = Color(0xFFB9C3DD),
     surfaceContainerLowest = Senal.NocheTarjeta,
     surfaceContainerLow = Senal.NocheTarjeta,
     surfaceContainer = Senal.NocheTarjeta,
     surfaceContainerHigh = Senal.NocheTarjeta,
     surfaceContainerHighest = Senal.NocheTarjeta,
-    outline = Color(0xFF6E7393),
-    outlineVariant = Color(0xFF33375A),
+    outline = Color(0xFF6D7BA8),
+    outlineVariant = Color(0xFF2A365C),
     error = Color(0xFFFF8A80),
     errorContainer = Senal.Luz,
-    onErrorContainer = Senal.Tinta,
+    onErrorContainer = Senal.Negro,
 )
+
+/**
+ * Escala de tamaños de letra. Toda la app usa solo estos pasos, para que se vea pareja.
+ * Son los mismos tamaños que la tipografía del tema (Tipos).
+ */
+object Letra {
+    val chica = 13.sp    // notas pequeñas y discretas
+    val normal = 15.sp   // texto secundario
+    val grande = 16.sp   // texto principal y botones chicos
+    val titulo = 18.sp   // títulos de tarjeta y botones grandes
+    val titular = 20.sp  // botones muy grandes
+    val enorme = 24.sp   // lo más importante de la pantalla
+}
 
 private fun estilo(size: Int, weight: FontWeight, line: Float = 1.3f) =
     TextStyle(fontFamily = Atkinson, fontWeight = weight, fontSize = size.sp, lineHeight = (size * line).sp)
 
+// Letra un poco más chica (Jean la sentía muy grande), pero sigue siendo cómoda de leer.
 private val Tipos = Typography(
-    displayLarge = estilo(44, FontWeight.ExtraBold, 1.1f),
-    displayMedium = estilo(40, FontWeight.ExtraBold, 1.1f),
-    displaySmall = estilo(36, FontWeight.ExtraBold, 1.12f),
-    headlineLarge = estilo(32, FontWeight.ExtraBold, 1.15f),
-    headlineMedium = estilo(28, FontWeight.ExtraBold, 1.18f),
-    headlineSmall = estilo(24, FontWeight.Bold, 1.2f),
-    titleLarge = estilo(22, FontWeight.Bold, 1.25f),
-    titleMedium = estilo(18, FontWeight.Bold),
-    titleSmall = estilo(16, FontWeight.Bold),
-    bodyLarge = estilo(18, FontWeight.Normal, 1.4f),
-    bodyMedium = estilo(16, FontWeight.Normal, 1.4f),
-    bodySmall = estilo(14, FontWeight.Normal, 1.4f),
-    labelLarge = estilo(18, FontWeight.Bold, 1.2f),
-    labelMedium = estilo(16, FontWeight.Bold, 1.2f),
-    labelSmall = estilo(14, FontWeight.Bold, 1.2f),
+    displayLarge = estilo(36, FontWeight.ExtraBold, 1.1f),
+    displayMedium = estilo(32, FontWeight.ExtraBold, 1.12f),
+    displaySmall = estilo(28, FontWeight.ExtraBold, 1.15f),
+    headlineLarge = estilo(26, FontWeight.ExtraBold, 1.18f),
+    headlineMedium = estilo(24, FontWeight.ExtraBold, 1.2f),
+    headlineSmall = estilo(20, FontWeight.Bold, 1.25f),
+    titleLarge = estilo(18, FontWeight.Bold, 1.3f),
+    titleMedium = estilo(16, FontWeight.Bold),
+    titleSmall = estilo(15, FontWeight.Bold),
+    bodyLarge = estilo(16, FontWeight.Normal, 1.4f),
+    bodyMedium = estilo(15, FontWeight.Normal, 1.4f),
+    bodySmall = estilo(13, FontWeight.Normal, 1.4f),
+    labelLarge = estilo(16, FontWeight.Bold, 1.2f),
+    labelMedium = estilo(14, FontWeight.Bold, 1.2f),
+    labelSmall = estilo(12, FontWeight.Bold, 1.2f),
 )
 
 private val Formas = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(22.dp),
-    extraLarge = RoundedCornerShape(28.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(20.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(32.dp),
 )
 
 @Composable

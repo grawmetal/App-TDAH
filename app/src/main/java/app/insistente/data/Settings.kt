@@ -13,4 +13,10 @@ data class Settings(
     val holdToConfirm: Boolean = true,
     /** En modo silencio o vibración, la alarma solo vibra (no suena). */
     val respectSilent: Boolean = true,
+    /** Un sonido corto y una animación al terminar algo. */
+    val celebrate: Boolean = true,
+    /** Aviso suave unos minutos antes de que suene la alarma. */
+    val preAlert: Boolean = true,
+    /** Cada aviso suena distinto y los sonidos cambian cada semana. */
+    val rotateSounds: Boolean = true,
 )

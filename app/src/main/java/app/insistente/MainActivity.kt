@@ -1,5 +1,16 @@
 package app.insistente
 
+import app.insistente.ui.CelebrationOverlay
+import app.insistente.focus.Foco
+import app.insistente.widget.NextWidget
+import app.insistente.day.DayReceiver
+import app.insistente.day.DayScreen
+import app.insistente.focus.FocusScreen
+import app.insistente.focus.defaultFocusMinutes
+import app.insistente.ui.Section
+import app.insistente.ui.BottomNav
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.isImeVisible
 import android.Manifest
 import android.os.Build
 import android.os.Bundle
@@ -39,13 +50,33 @@ import app.insistente.ui.SettingsScreen
 import app.insistente.ui.readPermissions
 
 /** Las pantallas de la app. */
-enum class Screen { LIST, FREE, ROUTINES, SETTINGS, PERMISSIONS }
+enum class Screen { DAY, LIST, FREE, ROUTINES, SETTINGS, PERMISSIONS, FOCUS }
 
 class MainActivity : ComponentActivity() {
     private val vm: TaskViewModel by viewModels()
 
+    /** Pedido de abrir el reloj (desde la alarma o el aviso de "se acabó el tiempo"). */
+    private var openFocus by mutableIntStateOf(0)
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra(Foco.EXTRA_OPEN_FOCUS, false)) openFocus++
+        if (intent.getBooleanExtra(DayReceiver.EXTRA_OPEN_DAY, false)) openDay++
+    }
+
+    /** Pedido de abrir "Tu día" (desde la pantalla de la mañana o el recordatorio). */
+    private var openDay by mutableIntStateOf(0)
+
+    /** Al salir de la app, el widget se pone al día con lo que cambiaste. */
+    override fun onStop() {
+        super.onStop()
+        NextWidget.refresh(this)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (intent.getBooleanExtra(Foco.EXTRA_OPEN_FOCUS, false)) openFocus++
+        if (intent.getBooleanExtra(DayReceiver.EXTRA_OPEN_DAY, false)) openDay++
         setContent {
             InsistenteTheme {
                 val context = LocalContext.current
@@ -55,6 +86,17 @@ class MainActivity : ComponentActivity() {
                     mutableStateOf(if (readPermissions(context).allOk) Screen.LIST else Screen.PERMISSIONS)
                 }
                 BackHandler(enabled = screen != Screen.LIST) { screen = Screen.LIST }
+                androidx.compose.runtime.LaunchedEffect(openDay) {
+                    if (openDay > 0 && screen != Screen.PERMISSIONS) screen = Screen.DAY
+                }
+                androidx.compose.runtime.LaunchedEffect(openFocus) {
+                    if (openFocus > 0 && Foco.get(context) != null) screen = Screen.FOCUS
+                }
+                val startFocus: (TaskEntity) -> Unit = { t ->
+                    vm.startNow(t)
+                    Foco.start(context, t.id, t.nextStep?.takeIf { it.isNotBlank() } ?: t.title, defaultFocusMinutes(t.duration?.minutes))
+                    screen = Screen.FOCUS
+                }
 
                 // Cada vez que vuelves a la app se revisan otra vez los permisos.
                 var refresh by remember { mutableIntStateOf(0) }
@@ -75,6 +117,7 @@ class MainActivity : ComponentActivity() {
                 }
                 val permissions = remember(refresh) { readPermissions(context) }
 
+                var celebrating by remember { mutableStateOf<String?>(null) }
                 var advancing by remember { mutableStateOf<TaskEntity?>(null) }
                 var waitingTask by remember { mutableStateOf<TaskEntity?>(null) }
                 advancing?.let { t ->
@@ -88,7 +131,17 @@ class MainActivity : ComponentActivity() {
                     })
                 }
 
-                Surface(Modifier.fillMaxSize()) {
+                // Tareas, Rutinas y Ajustes llevan el menú abajo, al alcance del pulgar.
+                val section = when (screen) {
+                    Screen.DAY -> Section.TODAY
+                    Screen.LIST -> Section.TASKS
+                    Screen.ROUTINES -> Section.ROUTINES
+                    Screen.SETTINGS -> Section.SETTINGS
+                    else -> null
+                }
+                Surface(Modifier.fillMaxSize(), color = androidx.compose.material3.MaterialTheme.colorScheme.background) {
+                  androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {
+                  androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
                     when (screen) {
                         Screen.LIST -> TaskListScreen(
                             tasks = tasks,
@@ -98,12 +151,22 @@ class MainActivity : ComponentActivity() {
                                 vm.create(title, due, reason, duration, important)
                             },
                             onDelete = vm::delete,
-                            onDone = vm::markDone,
+                            onDone = { vm.markDone(it); celebrating = it.title },
                             onFree = { screen = Screen.FREE },
                             onAdvance = { advancing = it },
                             onWait = { waitingTask = it },
-                            onRoutines = { screen = Screen.ROUTINES },
-                            onSettings = { screen = Screen.SETTINGS },
+                            focusTitle = remember(screen) { Foco.get(context)?.title },
+                            onFocus = { screen = Screen.FOCUS },
+                        )
+                        Screen.DAY -> DayScreen(onAllDone = { celebrating = "¡Tu día completo!" })
+                        Screen.FOCUS -> FocusScreen(
+                            onDone = { session ->
+                                Foco.clear(context)
+                                tasks.firstOrNull { it.id == session.taskId }?.let { vm.markDone(it) }
+                                celebrating = session.title
+                                screen = Screen.LIST
+                            },
+                            onExit = { screen = Screen.LIST },
                         )
                         Screen.ROUTINES -> RoutineEditScreen(onBack = { screen = Screen.LIST })
                         Screen.SETTINGS -> SettingsScreen(
@@ -118,10 +181,27 @@ class MainActivity : ComponentActivity() {
                         )
                         Screen.FREE -> FreeTimeScreen(
                             tasks = tasks,
-                            onStart = { vm.startNow(it); screen = Screen.LIST },
+                            onStart = startFocus,
                             onBack = { screen = Screen.LIST },
                         )
                     }
+                  }
+                  // Con el teclado abierto, el menú se esconde para dejar espacio a lo que escribes.
+                  @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                  val imeOpen = WindowInsets.isImeVisible
+                  if (section != null && !imeOpen) {
+                      BottomNav(section) { picked ->
+                          screen = when (picked) {
+                              Section.TODAY -> Screen.DAY
+                              Section.TASKS -> Screen.LIST
+                              Section.ROUTINES -> Screen.ROUTINES
+                              Section.SETTINGS -> Screen.SETTINGS
+                          }
+                      }
+                  }
+                  }
+                  // El festejo va encima de todo y se quita solo.
+                  celebrating?.let { title -> CelebrationOverlay(title) { celebrating = null } }
                 }
             }
         }

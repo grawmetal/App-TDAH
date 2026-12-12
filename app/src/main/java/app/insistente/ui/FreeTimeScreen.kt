@@ -1,5 +1,9 @@
 package app.insistente.ui
 
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.background
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -35,14 +39,18 @@ fun FreeTimeScreen(tasks: List<TaskEntity>, onStart: (TaskEntity) -> Unit, onBac
     var skip by remember { mutableStateOf(emptySet<Long>()) }
     BackHandler { if (minutes != null) { minutes = null; skip = emptySet() } else onBack() }
 
-    Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        TextButton(onClick = onBack) { Text("Volver", fontSize = 18.sp) }
-        val m = minutes
+    val m = minutes
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    AppHeader(if (m == null) "Estoy libre" else "Te sugiero", subtitle = if (m == null) "¿Cuánto tiempo tienes?" else null)
+    // Las opciones van abajo, donde llega el pulgar.
+    Column(
+        Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.Bottom),
+    ) {
         if (m == null) {
-            Text("¿Cuánto tiempo tienes?", style = MaterialTheme.typography.headlineLarge)
             timeOptions.forEach { (value, label) ->
-                Button(onClick = { minutes = value }, modifier = Modifier.fillMaxWidth().height(72.dp)) {
-                    Text(label, fontSize = 24.sp)
+                Button(onClick = { minutes = value }, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth().height(72.dp)) {
+                    Text(label, fontSize = Letra.titular)
                 }
             }
         } else {
@@ -52,22 +60,21 @@ fun FreeTimeScreen(tasks: List<TaskEntity>, onStart: (TaskEntity) -> Unit, onBac
                 Text(
                     if (skip.isEmpty()) "Nada cabe en ese tiempo. ¿Quieres ver tus tareas?"
                     else "Ya no hay más sugerencias. ¿Quieres ver tus tareas?",
-                    fontSize = 24.sp,
+                    fontSize = Letra.titular,
                 )
                 Button(onClick = onBack, modifier = Modifier.fillMaxWidth().height(64.dp)) {
-                    Text("Ver mis tareas", fontSize = 22.sp)
+                    Text("Ver mis tareas", fontSize = Letra.titulo)
                 }
             } else {
-                Text("Te sugiero:", style = MaterialTheme.typography.headlineLarge)
                 picks.forEach { t ->
-                    Card(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(t.nextStep?.takeIf { it.isNotBlank() } ?: t.title, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+                    SoftCard {
+                        run {
+                            Text(t.nextStep?.takeIf { it.isNotBlank() } ?: t.title, fontSize = Letra.titular, fontWeight = FontWeight.SemiBold)
                             val why = reasonHint(t.reason)
-                                ?: if (t.dueAt != null && t.dueAt < now) "Ya se pasó su fecha." else null
-                            if (why != null) Text(why, fontSize = 18.sp)
+                                ?: if (t.dueAt != null && t.dueAt < now) "Viene de antes. Buen momento para sacarla." else null
+                            if (why != null) Text(why, fontSize = Letra.grande)
                             Button(onClick = { onStart(t) }, modifier = Modifier.fillMaxWidth().height(60.dp)) {
-                                Text("Empezar", fontSize = 22.sp)
+                                Text("Empezar", fontSize = Letra.titulo)
                             }
                         }
                     }
@@ -75,8 +82,10 @@ fun FreeTimeScreen(tasks: List<TaskEntity>, onStart: (TaskEntity) -> Unit, onBac
                 OutlinedButton(
                     onClick = { skip = skip + picks.map { it.id } },
                     modifier = Modifier.fillMaxWidth().height(60.dp),
-                ) { Text("Otra sugerencia", fontSize = 20.sp) }
+                ) { Text("Otra sugerencia", fontSize = Letra.titulo) }
             }
         }
+    }
+    BottomActions { SoftButton("Volver", { if (minutes != null) { minutes = null; skip = emptySet() } else onBack() }) }
     }
 }

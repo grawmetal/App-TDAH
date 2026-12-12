@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import app.insistente.alarm.AlarmScheduler
 import app.insistente.alert.AlertNotifier
+import app.insistente.alert.PreAlertReceiver
 import app.insistente.data.AppDatabase
 import app.insistente.data.SettingsStore
 import kotlinx.coroutines.CoroutineScope
@@ -26,6 +27,7 @@ class InsistenteApp : Application() {
     override fun onCreate() {
         super.onCreate()
         AlertNotifier.createChannels(this)
+        PreAlertReceiver.createChannel(this)
         // Asegura que la pantalla de la mañana esté programada.
         // (Las alarmas de tareas solo se reprograman al reiniciar el teléfono, para no adelantarlas.)
         CoroutineScope(Dispatchers.IO).launch {

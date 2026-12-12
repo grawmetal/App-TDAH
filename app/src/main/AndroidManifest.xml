@@ -127,6 +127,11 @@
         </provider>
 
         <receiver
+            android:name=".alert.PreAlertReceiver"
+            android:directBootAware="true"
+            android:exported="false" />
+
+        <receiver
             android:name=".alarm.AlarmReceiver"
             android:directBootAware="true"
             android:exported="false" />

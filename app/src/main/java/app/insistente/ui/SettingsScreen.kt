@@ -124,6 +124,10 @@ fun SettingsScreen(onBack: () -> Unit, onPermissions: () -> Unit) {
             Switch(checked = s.respectSilent, onCheckedChange = { save(s.copy(respectSilent = it)) })
         }
 
+        ToggleRow("Aviso suave 10 min antes", "Sin sonido fuerte, solo una vibración corta. Así la alarma no te toma por sorpresa.", s.preAlert) {
+            save(s.copy(preAlert = it))
+        }
+
         ToggleRow("Festejo al terminar", "Un sonido corto y una palomita cuando acabas algo.", s.celebrate) {
             save(s.copy(celebrate = it))
         }

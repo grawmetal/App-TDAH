@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Build
 import app.insistente.MainActivity
 import app.insistente.app
+import app.insistente.alert.PreAlertReceiver
 import app.insistente.data.TaskEntity
 import app.insistente.data.TaskStatus
 import app.insistente.morning.MorningReceiver
@@ -27,9 +28,11 @@ class AlarmScheduler(private val context: Context) {
 
     fun schedule(task: TaskEntity, level: Level, atMs: Long) = schedule(task.id, level, atMs)
 
-    /** La alarma de la tarea, en el escalón [level]. */
-    fun schedule(taskId: Long, level: Level, atMs: Long) =
+    /** La alarma de la tarea, en el escalón [level]. El primer aviso trae su aviso suave 10 min antes. */
+    fun schedule(taskId: Long, level: Level, atMs: Long) {
         setExact(atMs, taskIntent(taskId, level))
+        if (level == Level.NOTIFY) PreAlertReceiver.scheduleTask(context, taskId, atMs)
+    }
 
     /** La pregunta "¿Seguro que lo hiciste?". */
     fun scheduleVerify(taskId: Long, atMs: Long) =
@@ -45,6 +48,7 @@ class AlarmScheduler(private val context: Context) {
         am.cancel(taskIntent(taskId, null))
         am.cancel(broadcast(VerifyReceiver::class.java, VerifyReceiver.ACTION_VERIFY, "verify/$taskId") {})
         am.cancel(followUpIntent(taskId))
+        PreAlertReceiver.cancelTask(context, taskId)
     }
 
     private fun followUpIntent(taskId: Long) =

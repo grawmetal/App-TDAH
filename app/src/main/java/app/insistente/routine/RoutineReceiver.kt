@@ -1,5 +1,7 @@
 package app.insistente.routine
 
+import app.insistente.alert.PreAlertReceiver
+
 import app.insistente.alert.Avisos
 import app.insistente.alert.AvisoLog
 import app.insistente.alert.avisoLabel
@@ -166,14 +168,21 @@ class RoutineReceiver : BroadcastReceiver() {
             val pi = s.broadcast(RoutineReceiver::class.java, ACTION_DAILY, "routine-daily/${r.id}") {
                 putExtra(EXTRA_ROUTINE_ID, r.id)
             }
-            if (r.enabled) s.setExact(nextRoutineAt(System.currentTimeMillis(), r, ZoneId.systemDefault()), pi)
-            else s.cancelIntent(pi)
+            if (r.enabled) {
+                val at = nextRoutineAt(System.currentTimeMillis(), r, ZoneId.systemDefault())
+                s.setExact(at, pi)
+                PreAlertReceiver.scheduleRoutine(context, r.id, at)
+            } else {
+                s.cancelIntent(pi)
+                PreAlertReceiver.cancelRoutine(context, r.id)
+            }
         }
 
         fun cancelAll(context: Context, id: Long) {
             val s = context.app.scheduler
             s.cancelIntent(s.broadcast(RoutineReceiver::class.java, ACTION_DAILY, "routine-daily/$id") {})
             s.cancelIntent(ringIntent(context, id, null))
+            PreAlertReceiver.cancelRoutine(context, id)
             NotificationManagerCompat.from(context).cancel(notificationId(id))
         }
 

@@ -58,6 +58,8 @@ fun TaskListScreen(
     onFree: () -> Unit,
     onAdvance: (TaskEntity) -> Unit,
     onWait: (TaskEntity) -> Unit,
+    focusTitle: String? = null,
+    onFocus: () -> Unit = {},
 ) {
     var creating by remember { mutableStateOf(false) }
     var toDelete by remember { mutableStateOf<TaskEntity?>(null) }
@@ -79,6 +81,19 @@ fun TaskListScreen(
             contentPadding = PaddingValues(top = 16.dp, bottom = 16.dp),
         ) {
             item { PermissionsBanner(permissions, onPermissions) }
+            if (focusTitle != null) {
+                item {
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.shapes.medium)
+                            .padding(start = 18.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("Estás en: $focusTitle", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        TextButton(onClick = onFocus) { Text("Ver reloj", fontSize = Letra.grande) }
+                    }
+                }
+            }
             val now = System.currentTimeMillis()
             val carried = tasks.count { lateKind(it.dueAt, now) == Late.CARRIED }
             if (carried > 0) {

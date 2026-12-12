@@ -1,6 +1,9 @@
 package app.insistente.alert
 
 import app.insistente.ui.Letra
+import app.insistente.MainActivity
+import app.insistente.focus.Foco
+import app.insistente.focus.defaultFocusMinutes
 import app.insistente.ui.Senal
 import app.insistente.ui.tomorrowSameTime
 import app.insistente.alarm.EscalationPlanner
@@ -156,6 +159,7 @@ private fun AlertScreen(onUserResponded: () -> Unit, onNothingLeft: () -> Unit) 
                         onFirstStep = { step ->
                             onUserResponded()
                             scope.launch { AlertActions.startWithFirstStep(context, task, step) }
+                            openFocus(context, task, step.trim())
                         },
                         onTomorrow = {
                             onUserResponded()
@@ -167,6 +171,7 @@ private fun AlertScreen(onUserResponded: () -> Unit, onNothingLeft: () -> Unit) 
                         onStart = {
                             onUserResponded()
                             scope.launch { AlertActions.startNow(context, task) }
+                            openFocus(context, task, task.nextStep?.takeIf { it.isNotBlank() } ?: task.title)
                         },
                         onDone = {
                             onUserResponded()
@@ -327,4 +332,16 @@ private fun ChoiceButton(text: String, onClick: () -> Unit) {
         ),
         modifier = Modifier.fillMaxWidth().height(56.dp),
     ) { Text(text, fontSize = Letra.grande, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth()) }
+}
+
+/** "Empezar ahora": arranca el reloj y abre la app en él. */
+private fun openFocus(context: android.content.Context, task: TaskEntity, title: String) {
+    Foco.start(context, task.id, title, defaultFocusMinutes(task.duration?.minutes))
+    runCatching {
+        context.startActivity(
+            android.content.Intent(context, MainActivity::class.java)
+                .putExtra(Foco.EXTRA_OPEN_FOCUS, true)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        )
+    }
 }

@@ -1,6 +1,9 @@
 package app.insistente
 
 import app.insistente.ui.CelebrationOverlay
+import app.insistente.focus.Foco
+import app.insistente.focus.FocusScreen
+import app.insistente.focus.defaultFocusMinutes
 import app.insistente.ui.Section
 import app.insistente.ui.BottomNav
 import androidx.compose.foundation.layout.WindowInsets
@@ -44,13 +47,22 @@ import app.insistente.ui.SettingsScreen
 import app.insistente.ui.readPermissions
 
 /** Las pantallas de la app. */
-enum class Screen { LIST, FREE, ROUTINES, SETTINGS, PERMISSIONS }
+enum class Screen { LIST, FREE, ROUTINES, SETTINGS, PERMISSIONS, FOCUS }
 
 class MainActivity : ComponentActivity() {
     private val vm: TaskViewModel by viewModels()
 
+    /** Pedido de abrir el reloj (desde la alarma o el aviso de "se acabó el tiempo"). */
+    private var openFocus by mutableIntStateOf(0)
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra(Foco.EXTRA_OPEN_FOCUS, false)) openFocus++
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (intent.getBooleanExtra(Foco.EXTRA_OPEN_FOCUS, false)) openFocus++
         setContent {
             InsistenteTheme {
                 val context = LocalContext.current
@@ -60,6 +72,14 @@ class MainActivity : ComponentActivity() {
                     mutableStateOf(if (readPermissions(context).allOk) Screen.LIST else Screen.PERMISSIONS)
                 }
                 BackHandler(enabled = screen != Screen.LIST) { screen = Screen.LIST }
+                androidx.compose.runtime.LaunchedEffect(openFocus) {
+                    if (openFocus > 0 && Foco.get(context) != null) screen = Screen.FOCUS
+                }
+                val startFocus: (TaskEntity) -> Unit = { t ->
+                    vm.startNow(t)
+                    Foco.start(context, t.id, t.nextStep?.takeIf { it.isNotBlank() } ?: t.title, defaultFocusMinutes(t.duration?.minutes))
+                    screen = Screen.FOCUS
+                }
 
                 // Cada vez que vuelves a la app se revisan otra vez los permisos.
                 var refresh by remember { mutableIntStateOf(0) }
@@ -117,6 +137,17 @@ class MainActivity : ComponentActivity() {
                             onFree = { screen = Screen.FREE },
                             onAdvance = { advancing = it },
                             onWait = { waitingTask = it },
+                            focusTitle = remember(screen) { Foco.get(context)?.title },
+                            onFocus = { screen = Screen.FOCUS },
+                        )
+                        Screen.FOCUS -> FocusScreen(
+                            onDone = { session ->
+                                Foco.clear(context)
+                                tasks.firstOrNull { it.id == session.taskId }?.let { vm.markDone(it) }
+                                celebrating = session.title
+                                screen = Screen.LIST
+                            },
+                            onExit = { screen = Screen.LIST },
                         )
                         Screen.ROUTINES -> RoutineEditScreen(onBack = { screen = Screen.LIST })
                         Screen.SETTINGS -> SettingsScreen(
@@ -131,7 +162,7 @@ class MainActivity : ComponentActivity() {
                         )
                         Screen.FREE -> FreeTimeScreen(
                             tasks = tasks,
-                            onStart = { vm.startNow(it); screen = Screen.LIST },
+                            onStart = startFocus,
                             onBack = { screen = Screen.LIST },
                         )
                     }

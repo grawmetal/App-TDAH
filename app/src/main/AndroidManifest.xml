@@ -2,6 +2,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- La librería de las luces Glyph pide Android 13+; la app la usa solo en Nothing con Android 14+. -->
+    <uses-sdk tools:overrideLibrary="com.nothing.thirdparty" />
+    <!-- Luces de atrás del Nothing Phone (Glyph) -->
+    <uses-permission android:name="com.nothing.ketchum.permission.ENABLE" />
+
     <!-- Mostrar avisos -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Alarmas a la hora exacta -->
@@ -33,6 +38,9 @@
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         tools:targetApi="35">
+
+        <!-- Luces Glyph: desde Android 16 ya no hace falta llave de Nothing; "test" sirve para lo anterior en modo prueba. -->
+        <meta-data android:name="NothingKey" android:value="test" />
 
         <activity
             android:name=".MainActivity"

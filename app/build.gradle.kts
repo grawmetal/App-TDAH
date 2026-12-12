@@ -58,6 +58,8 @@ kotlin {
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2025.06.01")
     implementation(composeBom)
+    // Luces Glyph del Nothing Phone (librería oficial de Nothing, en app/libs).
+    implementation(files("libs/glyph-matrix-sdk-2.0.aar"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-core")

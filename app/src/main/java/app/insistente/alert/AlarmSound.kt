@@ -24,6 +24,7 @@ class AlarmSound(private val context: Context) {
 
     suspend fun start() {
         if (ringtone?.isPlaying == true || vibrating) return
+        GlyphLight.start(context)
         if (alarmShouldSound(context)) {
             val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
                 ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
@@ -42,6 +43,7 @@ class AlarmSound(private val context: Context) {
     }
 
     fun stop() {
+        GlyphLight.stop()
         ringtone?.stop()
         ringtone = null
         if (vibrating) context.getSystemService(Vibrator::class.java)?.cancel()

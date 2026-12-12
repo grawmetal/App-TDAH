@@ -88,6 +88,13 @@ fun slotName(r: RoutineEntity, slot: Long, zone: ZoneId): String =
     if (r.everyHours <= 0) "de hoy"
     else "de las " + Instant.ofEpochMilli(slot * 60_000).atZone(zone).toLocalTime().let { "%02d:%02d".format(it.hour, it.minute) }
 
+/** Nombre de varias rutinas juntas en un aviso: "Medicinas", "Medicinas y Antibiótico", "A, B y C". */
+fun joinNames(names: List<String>): String = when (names.size) {
+    0 -> ""
+    1 -> names[0]
+    else -> names.dropLast(1).joinToString(", ") + " y " + names.last()
+}
+
 fun pendingItems(items: List<RoutineItem>, logs: List<RoutineLog>, day: Long): List<RoutineItem> {
     val handled = logs.filter { it.routineDay == day }.map { it.itemId }.toSet()
     return items.filter { it.id !in handled }

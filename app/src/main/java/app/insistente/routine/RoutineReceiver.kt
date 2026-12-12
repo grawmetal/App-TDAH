@@ -1,6 +1,7 @@
 package app.insistente.routine
 
 import app.insistente.alert.Avisos
+import app.insistente.alert.AvisoLog
 import app.insistente.alert.avisoLabel
 import android.Manifest
 import android.app.PendingIntent
@@ -107,6 +108,7 @@ class RoutineReceiver : BroadcastReceiver() {
                 // "¿Ya la tomaste?" es un aviso suave: sin sonido fuerte, sin pantalla completa.
                 // Si no contestas, vuelve igual de suave cada 10 minutos.
                 show(context, r, pending.size, Level.NOTIFY, confirming = true, aviso = 0, silent = false)
+                AvisoLog.add(context, "Rutina", r.name, "CONFIRM", true, 0)
                 scheduleRing(context, id, Level.NOTIFY, System.currentTimeMillis() + GENTLE_REPEAT_MINUTES * 60_000L)
                 return
             }
@@ -115,17 +117,48 @@ class RoutineReceiver : BroadcastReceiver() {
             val sound = Avisos.claimSound(context)
             val key = Avisos.routineKey(id, slot)
             val n = if (sound) Avisos.add(context, key) else Avisos.count(context, key).coerceAtLeast(1)
-            show(context, r, pending.size, level, confirming = false, aviso = n, silent = !sound)
+            // Todas las rutinas que están sonando van en UN solo aviso.
+            val group = ringingGroup(context)
+            showGroup(context, group, level, aviso = n, silent = !sound, trigger = r)
+            AvisoLog.add(context, "Rutina", joinNames(group.map { it.first.name }), level.name, sound, n)
             val intensity = context.app.settingsStore.settings.first().intensity
             val next = EscalationPlanner.next(intensity, level) ?: return
-            scheduleRing(context, id, next.level, System.currentTimeMillis() + next.delayMs)
+            scheduleRing(context, id, next.level, System.currentTimeMillis() + EscalationPlanner.calmDelay(n, next.delayMs))
         }
 
-        /** Calla la rutina: quita el aviso y la siguiente alarma. */
+        /** Calla la rutina: quita el aviso y la siguiente alarma. Si quedan otras sonando, el aviso junto se actualiza. */
         suspend fun stop(context: Context, r: RoutineEntity) {
             context.app.scheduler.cancelIntent(ringIntent(context, r.id, null))
             NotificationManagerCompat.from(context).cancel(notificationId(r.id))
-            if (r.alertLevel != null) context.app.db.routineDao().update(r.copy(alertLevel = null))
+            val fresh = context.app.db.routineDao().byId(r.id)
+            if (fresh?.alertLevel != null) context.app.db.routineDao().update(fresh.copy(alertLevel = null))
+            refreshGroup(context)
+        }
+
+        /** Las rutinas que están sonando ahora (con algo por marcar), con cuántos elementos les faltan. */
+        suspend fun ringingGroup(context: Context): List<Pair<RoutineEntity, Int>> {
+            val dao = context.app.db.routineDao()
+            val now = System.currentTimeMillis()
+            return dao.all().filter { it.alertLevel != null && it.enabled && !it.pausedUntilHome }.mapNotNull { r ->
+                val slot = routineSlot(r, now, ZoneId.systemDefault())
+                if (isConfirming(r, slot)) return@mapNotNull null
+                val n = pendingItems(dao.items(r.id), dao.logs(slot), slot).size
+                if (n > 0) r to n else null
+            }
+        }
+
+        /** Vuelve a dibujar el aviso junto, en silencio (o lo quita si ya no suena ninguna). */
+        suspend fun refreshGroup(context: Context) {
+            val group = ringingGroup(context)
+            if (group.isEmpty()) {
+                NotificationManagerCompat.from(context).cancel(GROUP_NOTIFICATION_ID)
+                return
+            }
+            val first = group.first().first
+            val level = group.mapNotNull { g -> g.first.alertLevel?.let { runCatching { Level.valueOf(it) }.getOrNull() } }
+                .maxOrNull() ?: Level.NOTIFY
+            val slot = routineSlot(first, System.currentTimeMillis(), ZoneId.systemDefault())
+            showGroup(context, group, level, Avisos.count(context, Avisos.routineKey(first.id, slot)).coerceAtLeast(1), silent = true, trigger = first)
         }
 
         fun scheduleDaily(context: Context, r: RoutineEntity) {
@@ -163,6 +196,51 @@ class RoutineReceiver : BroadcastReceiver() {
             }
 
         private fun notificationId(id: Long) = 1000 + id.toInt()
+
+        /** Un solo aviso para todas las rutinas que suenan a la vez. */
+        private const val GROUP_NOTIFICATION_ID = 999
+
+        private suspend fun showGroup(
+            context: Context, group: List<Pair<RoutineEntity, Int>>, level: Level, aviso: Int, silent: Boolean, trigger: RoutineEntity,
+        ) {
+            if (group.isEmpty()) return
+            val first = group.first().first
+            val pendingCount = group.sumOf { it.second }
+            val open = Intent(context, RoutineActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra(EXTRA_ROUTINE_ID, first.id)
+            val openPi = PendingIntent.getActivity(
+                context, GROUP_NOTIFICATION_ID, open,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            val dismissPi = context.app.scheduler.broadcast(
+                RoutineReceiver::class.java, ACTION_DISMISSED, "routine-dismiss/${trigger.id}",
+            ) { putExtra(EXTRA_ROUTINE_ID, trigger.id) }
+            val loud = level != Level.NOTIFY
+            val fullscreen = level == Level.FULLSCREEN || level == Level.REPEAT
+            val text = "${avisoLabel(aviso)}. " + if (pendingCount == 1) "Falta 1 por marcar." else "Faltan $pendingCount por marcar."
+            val b = NotificationCompat.Builder(context, if (loud) AlertNotifier.loudChannel(context) else AlertNotifier.CH_NOTIFY)
+                .setSmallIcon(R.drawable.ic_notify)
+                .setContentTitle(joinNames(group.map { it.first.name }))
+                .setContentText(text)
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setOngoing(true)
+                .setContentIntent(openPi)
+                .setDeleteIntent(dismissPi)
+            if (fullscreen && !silent) b.setFullScreenIntent(openPi, true)
+            if (silent) b.setSilent(true)
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+            ) {
+                val nmc = NotificationManagerCompat.from(context)
+                for (g in group) nmc.cancel(notificationId(g.first.id))
+                if (!silent) nmc.cancel(GROUP_NOTIFICATION_ID)
+                nmc.notify(GROUP_NOTIFICATION_ID, b.build())
+            }
+            if (fullscreen && !silent) runCatching { context.startActivity(open) }
+        }
 
         private suspend fun show(
             context: Context, r: RoutineEntity, pendingCount: Int, level: Level, confirming: Boolean, aviso: Int, silent: Boolean,

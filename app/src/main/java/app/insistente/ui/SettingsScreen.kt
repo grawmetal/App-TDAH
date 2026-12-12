@@ -1,5 +1,8 @@
 package app.insistente.ui
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import app.insistente.alert.AvisoLog
 import androidx.compose.foundation.background
 import android.app.TimePickerDialog
 import android.text.format.DateFormat
@@ -125,6 +128,35 @@ fun SettingsScreen(onBack: () -> Unit, onPermissions: () -> Unit) {
         HomeWifiSetting()
 
         OutlinedButton(onClick = onPermissions) { Text("Revisar permisos", fontSize = Letra.grande) }
+
+        // Modo de revisión (temporal): versión e historial de avisos. Quitar antes de la versión para amigos.
+        val version = remember {
+            runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "?"
+        }
+        Text("Revisión (temporal)", fontSize = Letra.titulo, fontWeight = FontWeight.SemiBold)
+        Text("Versión de la app: $version", fontSize = Letra.grande)
+        var showLog by remember { mutableStateOf(false) }
+        OutlinedButton(onClick = { showLog = true }) { Text("Ver historial de avisos", fontSize = Letra.grande) }
+        if (showLog) {
+            var lines by remember { mutableStateOf(AvisoLog.read(context)) }
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { showLog = false },
+                title = { Text("Historial de avisos") },
+                text = {
+                    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Lo más nuevo arriba. Sirve para ver si la app avisa de más.", fontSize = Letra.normal)
+                        if (lines.isEmpty()) Text("Todavía no hay avisos guardados.", fontSize = Letra.grande)
+                        lines.forEach { Text(it, fontSize = Letra.chica) }
+                    }
+                },
+                confirmButton = { TextButton(onClick = { showLog = false }) { Text("Cerrar", fontSize = Letra.grande) } },
+                dismissButton = {
+                    TextButton(onClick = { AvisoLog.clear(context); lines = emptyList() }) {
+                        Text("Borrar historial", fontSize = Letra.grande)
+                    }
+                },
+            )
+        }
     }
     }
 }

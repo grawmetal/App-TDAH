@@ -241,6 +241,7 @@ private fun RoutineEditor(routine: RoutineEntity?, initialItems: List<String>, o
                     scope.launch {
                         RoutineReceiver.cancelAll(context, routine.id)
                         context.app.db.routineDao().delete(routine.id)
+                        RoutineReceiver.refreshGroup(context)
                         onDone()
                     }
                 }) { Text("Borrar esta rutina", fontSize = Letra.grande, color = MaterialTheme.colorScheme.error) }

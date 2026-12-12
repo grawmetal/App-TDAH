@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import app.insistente.alert.AlertNotifier
 import app.insistente.alert.Avisos
+import app.insistente.alert.AvisoLog
 import app.insistente.alert.groupDue
 import app.insistente.app
 import app.insistente.data.TaskStatus
@@ -47,10 +48,12 @@ class AlarmReceiver : BroadcastReceiver() {
         val sound = Avisos.claimSound(context, now)
         if (sound) for (t in groupDue(dao.all(), now)) Avisos.add(context, Avisos.taskKey(t))
         AlertNotifier.show(context, level, alert = sound)
+        val avisos = Avisos.count(context, Avisos.taskKey(task))
+        AvisoLog.add(context, "Tarea", AlertNotifier.displayText(task), level.name, sound, avisos)
 
         val intensity = context.app.settingsStore.settings.first().intensity
         val next = EscalationPlanner.next(intensity, level) ?: return
-        context.app.scheduler.schedule(task, next.level, now + next.delayMs)
+        context.app.scheduler.schedule(task, next.level, now + EscalationPlanner.calmDelay(avisos, next.delayMs))
     }
 
     /** Quitaste la notificación sin responder: vuelve en 1 minuto, un escalón más fuerte. */

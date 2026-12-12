@@ -153,9 +153,17 @@ class RoutineActivity : ComponentActivity() {
             SenalTheme {
                 // key: si llega otra rutina, la pantalla se rehace para esa rutina.
                 androidx.compose.runtime.key(routineId) {
-                    RoutineScreen(routineId, onUserResponded = { stopSound() }, onClose = { finish() })
+                    RoutineScreen(routineId, onUserResponded = { stopSound() }, onClose = { closeOrNext() })
                 }
             }
+        }
+    }
+
+    /** Si otra rutina sigue sonando (iban juntas en el aviso), se muestra; si no, se cierra. Una por una. */
+    private fun closeOrNext() {
+        lifecycleScope.launch {
+            val next = RoutineReceiver.ringingGroup(this@RoutineActivity).firstOrNull { it.first.id != routineId }
+            if (next != null) routineId = next.first.id else finish()
         }
     }
 
@@ -232,6 +240,9 @@ private fun RoutineScreen(routineId: Long, onUserResponded: () -> Unit, onClose:
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.safeDrawingPadding().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(routine.name, style = MaterialTheme.typography.displaySmall, modifier = Modifier.padding(top = 24.dp))
+            // Si sonaban varias rutinas juntas, se ven una por una.
+            val others = routines.orEmpty().count { it.id != routine.id && it.alertLevel != null && it.enabled && !it.pausedUntilHome }
+            if (others > 0) Text(if (others == 1) "Después viene 1 rutina más." else "Después vienen $others rutinas más.", style = MaterialTheme.typography.bodyLarge)
             Text(
                 when {
                     complete -> "¡Listo! Todo marcado."

@@ -48,4 +48,11 @@ class EscalationPlannerTest {
         assertTrue(untilFullscreen(Intensity.SOFT) > untilFullscreen(Intensity.MEDIUM))
         assertTrue(untilFullscreen(Intensity.MEDIUM) > untilFullscreen(Intensity.STRONG))
     }
+
+    @Test
+    fun despues_de_6_avisos_insiste_cada_10_minutos() {
+        assertEquals(3 * min, EscalationPlanner.calmDelay(5, 3 * min))
+        assertEquals(10 * min, EscalationPlanner.calmDelay(6, 3 * min))
+        assertEquals(12 * min, EscalationPlanner.calmDelay(9, 12 * min))
+    }
 }

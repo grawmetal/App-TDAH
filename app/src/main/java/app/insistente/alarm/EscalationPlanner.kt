@@ -30,6 +30,19 @@ object EscalationPlanner {
         return l.getOrNull(idx + 1)
     }
 
+    /** Después de este número de avisos sin respuesta, la app sigue insistiendo pero más espaciado. */
+    const val CALM_AFTER_AVISOS = 6
+
+    /** Cada cuánto insiste en modo calmado. */
+    const val CALM_EVERY_MS = 10 * MIN
+
+    /**
+     * El punto medio: no te deja olvidar, pero tampoco te cansa.
+     * Los primeros avisos siguen la escalera; desde el aviso [CALM_AFTER_AVISOS], uno cada 10 minutos.
+     */
+    fun calmDelay(avisos: Int, delayMs: Long): Long =
+        if (avisos >= CALM_AFTER_AVISOS) maxOf(delayMs, CALM_EVERY_MS) else delayMs
+
     private fun steps(loudAfter: Int, fullscreenAfter: Int, repeatEvery: Int) = listOf(
         EscalationStep(Level.NOTIFY, 0),
         EscalationStep(Level.LOUD, loudAfter * MIN),

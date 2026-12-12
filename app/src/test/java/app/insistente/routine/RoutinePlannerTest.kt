@@ -187,4 +187,11 @@ class RoutinePlannerTest {
         assertEquals(dayD, takeEarlySlot(daily, at(9, 15), zone, currentHasPending = true))
         assertEquals("de hoy", slotName(daily, dayD, zone))
     }
+
+    @Test
+    fun `varias rutinas juntas se nombran en un solo aviso`() {
+        assertEquals("Medicinas", joinNames(listOf("Medicinas")))
+        assertEquals("Medicinas y Antibiótico", joinNames(listOf("Medicinas", "Antibiótico")))
+        assertEquals("A, B y C", joinNames(listOf("A", "B", "C")))
+    }
 }

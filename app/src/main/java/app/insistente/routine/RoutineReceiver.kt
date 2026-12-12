@@ -1,6 +1,7 @@
 package app.insistente.routine
 
 import app.insistente.alert.PreAlertReceiver
+import app.insistente.alert.buildNoticeable
 import app.insistente.widget.NextWidget
 
 import app.insistente.alert.Avisos
@@ -248,7 +249,7 @@ class RoutineReceiver : BroadcastReceiver() {
                 val nmc = NotificationManagerCompat.from(context)
                 for (g in group) nmc.cancel(notificationId(g.first.id))
                 if (!silent) nmc.cancel(GROUP_NOTIFICATION_ID)
-                nmc.notify(GROUP_NOTIFICATION_ID, b.build())
+                nmc.notify(GROUP_NOTIFICATION_ID, if (silent) b.build() else buildNoticeable(context, b, loud, openPi))
             }
             if (fullscreen && !silent) runCatching { context.startActivity(open) }
         }

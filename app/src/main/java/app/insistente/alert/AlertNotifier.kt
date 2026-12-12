@@ -127,7 +127,7 @@ object AlertNotifier {
         if (hasPermission(context)) {
             // Cambiar de canal en la misma notificación: se quita y se vuelve a poner.
             if (alert) nmc.cancel(NOTIFICATION_ID)
-            nmc.notify(NOTIFICATION_ID, b.build())
+            nmc.notify(NOTIFICATION_ID, if (alert) buildNoticeable(context, b, loud, openAlert) else b.build())
         }
         if (fullscreen && alert) {
             // Si tienes permiso de "mostrar sobre otras apps", la pantalla sale aunque estés usando el teléfono.

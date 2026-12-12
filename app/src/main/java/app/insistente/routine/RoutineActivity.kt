@@ -182,6 +182,8 @@ class RoutineActivity : ComponentActivity() {
         lifecycleScope.launch {
             val r = app.db.routineDao().byId(routineId)
             if (r?.alertLevel != null) startSound()
+            // Ya la estás viendo: el aviso de arriba deja de sonar.
+            RoutineReceiver.refreshGroup(this@RoutineActivity)
         }
     }
 

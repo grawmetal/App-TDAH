@@ -86,6 +86,8 @@ class AlertActivity : ComponentActivity() {
         lifecycleScope.launch {
             val due = groupDue(app.db.taskDao().all(), System.currentTimeMillis())
             if (due.isEmpty()) finish() else startSound()
+            // Ya la estás viendo: el aviso de arriba deja de sonar (si sonaba sin parar por estar viendo un video).
+            AlertNotifier.show(this@AlertActivity, null, alert = false)
         }
     }
 

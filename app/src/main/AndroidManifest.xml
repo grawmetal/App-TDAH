@@ -136,6 +136,17 @@
         </provider>
 
         <receiver
+            android:name=".widget.NextWidget"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_next_info" />
+        </receiver>
+
+        <receiver
             android:name=".day.DayReceiver"
             android:directBootAware="true"
             android:exported="false" />

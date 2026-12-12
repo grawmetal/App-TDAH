@@ -2,6 +2,7 @@ package app.insistente
 
 import app.insistente.ui.CelebrationOverlay
 import app.insistente.focus.Foco
+import app.insistente.widget.NextWidget
 import app.insistente.day.DayReceiver
 import app.insistente.day.DayScreen
 import app.insistente.focus.FocusScreen
@@ -65,6 +66,12 @@ class MainActivity : ComponentActivity() {
 
     /** Pedido de abrir "Tu día" (desde la pantalla de la mañana o el recordatorio). */
     private var openDay by mutableIntStateOf(0)
+
+    /** Al salir de la app, el widget se pone al día con lo que cambiaste. */
+    override fun onStop() {
+        super.onStop()
+        NextWidget.refresh(this)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

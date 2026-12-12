@@ -1,6 +1,7 @@
 package app.insistente.routine
 
 import app.insistente.alert.PreAlertReceiver
+import app.insistente.widget.NextWidget
 
 import app.insistente.alert.Avisos
 import app.insistente.alert.AvisoLog
@@ -73,6 +74,7 @@ class RoutineReceiver : BroadcastReceiver() {
         val dao = context.app.db.routineDao()
         val r = dao.byId(id) ?: return
         scheduleDaily(context, r)
+        NextWidget.refresh(context)
         if (!r.enabled) return
         dao.update(r.copy(pausedUntilHome = false, pausedDay = null, alertLevel = null))
         ring(context, id, Level.NOTIFY)

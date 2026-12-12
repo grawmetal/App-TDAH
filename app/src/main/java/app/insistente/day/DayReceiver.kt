@@ -14,6 +14,7 @@ import app.insistente.MainActivity
 import app.insistente.R
 import app.insistente.alert.PreAlertReceiver
 import app.insistente.app
+import app.insistente.widget.NextWidget
 import app.insistente.data.TaskEntity
 import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
@@ -82,6 +83,7 @@ class DayReceiver : BroadcastReceiver() {
             val left = db.dayDao().undoneBefore(today)
             for (item in left) db.taskDao().insert(TaskEntity(title = item.title, createdAt = now))
             db.dayDao().deleteBefore(today)
+            NextWidget.refresh(context)
         }
 
         fun scheduleAll(context: Context) {

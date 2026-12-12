@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">Insistente</string>
+    <string name="widget_description">Lo que sigue: tu próxima tarea o rutina y lo que falta de Tu día.</string>
 </resources>

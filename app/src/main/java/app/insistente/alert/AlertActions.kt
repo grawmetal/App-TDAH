@@ -3,6 +3,7 @@ package app.insistente.alert
 import android.content.Context
 import app.insistente.alarm.Level
 import app.insistente.app
+import app.insistente.widget.NextWidget
 import app.insistente.data.TaskEntity
 import app.insistente.data.TaskStatus
 import app.insistente.verify.VerifyNotifier
@@ -49,5 +50,6 @@ object AlertActions {
         context.app.scheduler.cancel(updated.id)
         context.app.db.taskDao().update(updated)
         AlertNotifier.show(context, null, alert = false)
+        NextWidget.refresh(context)
     }
 }

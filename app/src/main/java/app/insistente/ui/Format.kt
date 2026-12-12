@@ -46,3 +46,10 @@ fun greeting(now: Long, zone: ZoneId = ZoneId.systemDefault()): String {
     val h = Instant.ofEpochMilli(now).atZone(zone).hour
     return when { h < 12 -> "Buenos días"; h < 19 -> "Buenas tardes"; else -> "Buenas noches" }
 }
+
+/** "Hoy no, pásala a mañana": mañana a la misma hora que tenía. */
+fun tomorrowSameTime(dueAt: Long?, now: Long, zone: ZoneId = ZoneId.systemDefault()): Long {
+    val today = Instant.ofEpochMilli(now).atZone(zone)
+    val time = Instant.ofEpochMilli(dueAt ?: now).atZone(zone).toLocalTime()
+    return today.toLocalDate().plusDays(1).atTime(time).atZone(zone).toInstant().toEpochMilli()
+}

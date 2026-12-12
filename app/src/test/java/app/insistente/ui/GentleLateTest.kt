@@ -22,4 +22,8 @@ class GentleLateTest {
         assertEquals("Buenas tardes", greeting(at(12, 15), zone))
         assertEquals("Buenas noches", greeting(at(12, 21), zone))
     }
+    @Test fun tomorrowKeepsTime() {
+        assertEquals(at(13, 18), tomorrowSameTime(at(12, 18), at(12, 20), zone))
+        assertEquals(at(13, 9), tomorrowSameTime(at(10, 9), at(12, 20), zone))
+    }
 }

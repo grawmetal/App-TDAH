@@ -1,6 +1,9 @@
 package app.insistente.alert
 
 import app.insistente.ui.Letra
+import app.insistente.ui.Senal
+import app.insistente.ui.tomorrowSameTime
+import app.insistente.alarm.EscalationPlanner
 import app.insistente.ui.CelebrationOverlay
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -148,7 +151,19 @@ private fun AlertScreen(onUserResponded: () -> Unit, onNothingLeft: () -> Unit) 
                 androidx.compose.runtime.key(task.id) {
                     AlertCard(
                         task = task,
+                        stuck = aviso >= EscalationPlanner.CALM_AFTER_AVISOS,
                         error = errors[task.id],
+                        onFirstStep = { step ->
+                            onUserResponded()
+                            scope.launch { AlertActions.startWithFirstStep(context, task, step) }
+                        },
+                        onTomorrow = {
+                            onUserResponded()
+                            scope.launch {
+                                val fresh = context.app.db.taskDao().byId(task.id) ?: return@launch
+                                AlertActions.postpone(context, fresh, tomorrowSameTime(fresh.dueAt, System.currentTimeMillis()))
+                            }
+                        },
                         onStart = {
                             onUserResponded()
                             scope.launch { AlertActions.startNow(context, task) }
@@ -184,7 +199,10 @@ private fun AlertScreen(onUserResponded: () -> Unit, onNothingLeft: () -> Unit) 
 @Composable
 private fun AlertCard(
     task: TaskEntity,
+    stuck: Boolean,
     error: String?,
+    onFirstStep: (String) -> Unit,
+    onTomorrow: () -> Unit,
     onStart: () -> Unit,
     onDone: () -> Unit,
     onAskDone: () -> Unit,
@@ -194,6 +212,13 @@ private fun AlertCard(
     var confirming by remember { mutableStateOf(false) }
     val holdToConfirm = rememberHoldToConfirm()
     val locked = rememberIsLocked()
+    if (stuck && !confirming) {
+        StuckCard(task, error, onStart, onFirstStep, onPostpone, onTomorrow, onDone = {
+            onAskDone()
+            if (holdToConfirm || locked) confirming = true else onDone()
+        })
+        return
+    }
     Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text(AlertNotifier.displayText(task), style = MaterialTheme.typography.displayMedium)
         if (!task.nextStep.isNullOrBlank()) Text("Es parte de: ${task.title}", style = MaterialTheme.typography.bodyLarge)
@@ -228,4 +253,78 @@ private fun AlertCard(
             Text(error, color = MaterialTheme.colorScheme.error, fontSize = Letra.grande, fontWeight = FontWeight.Bold)
         }
     }
+}
+
+/**
+ * Después de muchos avisos sin respuesta, la alarma no grita más: pregunta qué pasa.
+ * Casi siempre es que la tarea es muy grande o la hora no sirve.
+ */
+@Composable
+private fun StuckCard(
+    task: TaskEntity,
+    error: String?,
+    onStart: () -> Unit,
+    onFirstStep: (String) -> Unit,
+    onPostpone: () -> Unit,
+    onTomorrow: () -> Unit,
+    onDone: () -> Unit,
+) {
+    var askingStep by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(AlertNotifier.displayText(task), style = MaterialTheme.typography.titleLarge)
+        Text("Llevas rato sin poder. ¿Qué pasa?", style = MaterialTheme.typography.displaySmall)
+        Spacer(Modifier.height(4.dp))
+        ChoiceButton("Es muy grande: ¿cuál es el primer paso?") { askingStep = true }
+        ChoiceButton("Cámbiala de hora", onPostpone)
+        ChoiceButton("Hoy no, pásala a mañana", onTomorrow)
+        Button(
+            onClick = onStart,
+            shape = MaterialTheme.shapes.large,
+            modifier = Modifier.fillMaxWidth().height(72.dp),
+        ) { Text("Empezar ahora", fontSize = Letra.enorme, fontWeight = FontWeight.ExtraBold) }
+        TextButton(onClick = onDone, modifier = Modifier.fillMaxWidth()) {
+            Text("Ya lo hice", fontSize = Letra.grande, color = MaterialTheme.colorScheme.onSurface)
+        }
+        if (error != null) {
+            Text(error, color = MaterialTheme.colorScheme.error, fontSize = Letra.grande, fontWeight = FontWeight.Bold)
+        }
+    }
+    if (askingStep) {
+        var step by remember { mutableStateOf("") }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { askingStep = false },
+            title = { Text("¿Qué es lo más chiquito que puedes hacer ya?") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Algo de 2 minutos. Ejemplo: \"abrir la plantilla\".", fontSize = Letra.normal)
+                    androidx.compose.material3.OutlinedTextField(
+                        value = step,
+                        onValueChange = { step = it },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = step.isNotBlank(), onClick = { askingStep = false; onFirstStep(step) }) {
+                    Text("Empezar con eso", fontSize = Letra.grande)
+                }
+            },
+            dismissButton = { TextButton(onClick = { askingStep = false }) { Text("Volver", fontSize = Letra.grande) } },
+        )
+    }
+}
+
+/** Opción clara y tranquila: fondo blanco, texto marino, a lo ancho. */
+@Composable
+private fun ChoiceButton(text: String, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.large,
+        colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+            containerColor = Senal.Tarjeta,
+            contentColor = Senal.Marino,
+        ),
+        modifier = Modifier.fillMaxWidth().height(56.dp),
+    ) { Text(text, fontSize = Letra.grande, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth()) }
 }

@@ -16,6 +16,7 @@ import androidx.core.content.ContextCompat
 import app.insistente.R
 import app.insistente.alarm.AlarmReceiver
 import app.insistente.alarm.Level
+import app.insistente.alarm.EscalationPlanner
 import app.insistente.app
 import app.insistente.data.TaskEntity
 
@@ -89,9 +90,11 @@ object AlertNotifier {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         // Una a la vez: el aviso nombra la primera y dice cuántas más esperan.
-        val aviso = avisoLabel(Avisos.count(context, Avisos.taskKey(due[0])).coerceAtLeast(1))
+        val n = Avisos.count(context, Avisos.taskKey(due[0])).coerceAtLeast(1)
+        val aviso = avisoLabel(n)
         val title = displayText(due[0])
-        val text = if (due.size == 1) "$aviso. Tócala para responder."
+        val text = if (n >= EscalationPlanner.CALM_AFTER_AVISOS) "$aviso. ¿Es muy grande? Tócala y lo vemos."
+        else if (due.size == 1) "$aviso. Tócala para responder."
         else "$aviso. Después vienen ${due.size - 1} más."
 
         val b = NotificationCompat.Builder(context, if (loud) loudChannel(context) else CH_NOTIFY)

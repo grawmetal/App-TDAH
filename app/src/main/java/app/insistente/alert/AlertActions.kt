@@ -23,6 +23,10 @@ object AlertActions {
         context.app.scheduler.scheduleVerify(updated.id, updated.confirmAt!!)
     }
 
+    /** "Es muy grande": guarda el primer paso y empieza con él (la alarma se calla). */
+    suspend fun startWithFirstStep(context: Context, task: TaskEntity, step: String) =
+        resolve(context, task.copy(nextStep = step.trim(), status = TaskStatus.IN_PROGRESS, alertLevel = null))
+
     /** "Posponer…": solo acepta una hora futura. Devuelve false si la hora ya pasó. */
     suspend fun postpone(context: Context, task: TaskEntity, newTimeMs: Long): Boolean {
         if (!isValidPostpone(newTimeMs, System.currentTimeMillis())) return false

@@ -1,5 +1,6 @@
 package app.insistente.alarm
 
+import app.insistente.day.DayReceiver
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
@@ -73,6 +74,7 @@ class AlarmScheduler(private val context: Context) {
         }
         MorningReceiver.schedule(context, context.app.settingsStore.settings.first())
         RoutineReceiver.rescheduleAll(context)
+        DayReceiver.scheduleAll(context)
         HomeWifi.registerCallback(context)
     }
 

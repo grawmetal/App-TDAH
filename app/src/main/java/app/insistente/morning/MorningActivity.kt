@@ -1,5 +1,6 @@
 package app.insistente.morning
 
+import app.insistente.day.DayReceiver
 import app.insistente.ui.Letra
 import androidx.compose.foundation.layout.safeDrawingPadding
 import android.content.Intent
@@ -52,6 +53,14 @@ class MorningActivity : ComponentActivity() {
                         finish()
                     },
                     onSeen = { finish() },
+                    onPlanDay = {
+                        startActivity(
+                            Intent(this, MainActivity::class.java)
+                                .putExtra(DayReceiver.EXTRA_OPEN_DAY, true)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                        )
+                        finish()
+                    },
                 )
             }
         }
@@ -63,7 +72,7 @@ class MorningActivity : ComponentActivity() {
 }
 
 @Composable
-private fun MorningScreen(undatedIds: Set<Long>, onOpenTask: () -> Unit, onSeen: () -> Unit) {
+private fun MorningScreen(undatedIds: Set<Long>, onOpenTask: () -> Unit, onSeen: () -> Unit, onPlanDay: () -> Unit) {
     val context = LocalContext.current
     val flow = remember { context.app.db.taskDao().observeAll() }
     val all by flow.collectAsState(initial = null)
@@ -94,8 +103,11 @@ private fun MorningScreen(undatedIds: Set<Long>, onOpenTask: () -> Unit, onSeen:
                     items(undated, key = { "u${it.id}" }) { MorningCard(it, reasonHint(it.reason), onOpenTask) }
                 }
             }
-            Button(onClick = onSeen, modifier = Modifier.fillMaxWidth().height(72.dp)) {
-                Text("Ya la vi", fontSize = Letra.titular)
+            Button(onClick = onPlanDay, modifier = Modifier.fillMaxWidth().height(72.dp)) {
+                Text("Anotar mi día", fontSize = Letra.titular)
+            }
+            androidx.compose.material3.TextButton(onClick = onSeen, modifier = Modifier.fillMaxWidth().height(56.dp)) {
+                Text("Ya la vi", fontSize = Letra.grande)
             }
         }
     }

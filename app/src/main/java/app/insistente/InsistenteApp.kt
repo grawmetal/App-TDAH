@@ -5,6 +5,7 @@ import android.content.Context
 import app.insistente.alarm.AlarmScheduler
 import app.insistente.alert.AlertNotifier
 import app.insistente.alert.PreAlertReceiver
+import app.insistente.day.DayReceiver
 import app.insistente.data.AppDatabase
 import app.insistente.data.SettingsStore
 import kotlinx.coroutines.CoroutineScope
@@ -40,6 +41,9 @@ class InsistenteApp : Application() {
             tasks.filter { it.status == TaskStatus.TO_CONFIRM }.forEach { t -> t.confirmAt?.let { scheduler.scheduleVerify(t.id, it) } }
             tasks.filter { it.status == TaskStatus.WAITING }.forEach { t -> t.followUpAt?.let { scheduler.scheduleFollowUp(t.id, it) } }
             db.routineDao().all().forEach { RoutineReceiver.scheduleDaily(ctx, it) }
+            // "Tu día": lo de días pasados que quedó sin hacer pasa a Mis tareas, y se programan los recordatorios.
+            runCatching { DayReceiver.rollOver(ctx) }
+            DayReceiver.scheduleAll(ctx)
         }
     }
 }

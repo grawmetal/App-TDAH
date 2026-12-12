@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
@@ -61,9 +62,10 @@ fun AppHeader(title: String, subtitle: String? = null, content: (@Composable Col
     }
 }
 
-/** Las tres secciones de la app, en el menú de abajo. */
+/** Las secciones de la app, en el menú de abajo. */
 enum class Section(val label: String, val icon: ImageVector) {
-    TASKS("Tareas", Icons.Filled.CheckCircle),
+    TODAY("Hoy", Icons.Filled.CheckCircle),
+    TASKS("Tareas", Icons.AutoMirrored.Filled.List),
     ROUTINES("Rutinas", Icons.Filled.Refresh),
     SETTINGS("Ajustes", Icons.Filled.Settings),
 }

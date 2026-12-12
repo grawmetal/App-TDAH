@@ -2,6 +2,8 @@ package app.insistente
 
 import app.insistente.ui.CelebrationOverlay
 import app.insistente.focus.Foco
+import app.insistente.day.DayReceiver
+import app.insistente.day.DayScreen
 import app.insistente.focus.FocusScreen
 import app.insistente.focus.defaultFocusMinutes
 import app.insistente.ui.Section
@@ -47,7 +49,7 @@ import app.insistente.ui.SettingsScreen
 import app.insistente.ui.readPermissions
 
 /** Las pantallas de la app. */
-enum class Screen { LIST, FREE, ROUTINES, SETTINGS, PERMISSIONS, FOCUS }
+enum class Screen { DAY, LIST, FREE, ROUTINES, SETTINGS, PERMISSIONS, FOCUS }
 
 class MainActivity : ComponentActivity() {
     private val vm: TaskViewModel by viewModels()
@@ -58,11 +60,16 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         if (intent.getBooleanExtra(Foco.EXTRA_OPEN_FOCUS, false)) openFocus++
+        if (intent.getBooleanExtra(DayReceiver.EXTRA_OPEN_DAY, false)) openDay++
     }
+
+    /** Pedido de abrir "Tu día" (desde la pantalla de la mañana o el recordatorio). */
+    private var openDay by mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (intent.getBooleanExtra(Foco.EXTRA_OPEN_FOCUS, false)) openFocus++
+        if (intent.getBooleanExtra(DayReceiver.EXTRA_OPEN_DAY, false)) openDay++
         setContent {
             InsistenteTheme {
                 val context = LocalContext.current
@@ -72,6 +79,9 @@ class MainActivity : ComponentActivity() {
                     mutableStateOf(if (readPermissions(context).allOk) Screen.LIST else Screen.PERMISSIONS)
                 }
                 BackHandler(enabled = screen != Screen.LIST) { screen = Screen.LIST }
+                androidx.compose.runtime.LaunchedEffect(openDay) {
+                    if (openDay > 0 && screen != Screen.PERMISSIONS) screen = Screen.DAY
+                }
                 androidx.compose.runtime.LaunchedEffect(openFocus) {
                     if (openFocus > 0 && Foco.get(context) != null) screen = Screen.FOCUS
                 }
@@ -116,6 +126,7 @@ class MainActivity : ComponentActivity() {
 
                 // Tareas, Rutinas y Ajustes llevan el menú abajo, al alcance del pulgar.
                 val section = when (screen) {
+                    Screen.DAY -> Section.TODAY
                     Screen.LIST -> Section.TASKS
                     Screen.ROUTINES -> Section.ROUTINES
                     Screen.SETTINGS -> Section.SETTINGS
@@ -140,6 +151,7 @@ class MainActivity : ComponentActivity() {
                             focusTitle = remember(screen) { Foco.get(context)?.title },
                             onFocus = { screen = Screen.FOCUS },
                         )
+                        Screen.DAY -> DayScreen(onAllDone = { celebrating = "¡Tu día completo!" })
                         Screen.FOCUS -> FocusScreen(
                             onDone = { session ->
                                 Foco.clear(context)
@@ -173,6 +185,7 @@ class MainActivity : ComponentActivity() {
                   if (section != null && !imeOpen) {
                       BottomNav(section) { picked ->
                           screen = when (picked) {
+                              Section.TODAY -> Screen.DAY
                               Section.TASKS -> Screen.LIST
                               Section.ROUTINES -> Screen.ROUTINES
                               Section.SETTINGS -> Screen.SETTINGS

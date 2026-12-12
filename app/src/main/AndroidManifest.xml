@@ -128,6 +128,11 @@
         </provider>
 
         <receiver
+            android:name=".day.DayReceiver"
+            android:directBootAware="true"
+            android:exported="false" />
+
+        <receiver
             android:name=".focus.FocusReceiver"
             android:directBootAware="true"
             android:exported="false" />

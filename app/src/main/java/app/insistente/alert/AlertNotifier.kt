@@ -18,6 +18,7 @@ import app.insistente.alarm.AlarmReceiver
 import app.insistente.alarm.Level
 import app.insistente.alarm.EscalationPlanner
 import app.insistente.app
+import kotlinx.coroutines.flow.first
 import app.insistente.data.TaskEntity
 
 /**
@@ -33,6 +34,16 @@ object AlertNotifier {
     /** El canal fuerte que toca ahora: con sonido, o solo vibración si estás en silencio. */
     suspend fun loudChannel(context: Context): String =
         if (alarmShouldSound(context)) CH_ALARM else CH_VIBRATE
+
+    /**
+     * El canal para el aviso número [aviso]. Con "sonidos que cambian" encendido, cada aviso
+     * suena distinto y cambia cada semana. En silencio: solo vibra (o el aviso normal, que respeta el silencio).
+     */
+    suspend fun channelFor(context: Context, loud: Boolean, aviso: Int): String {
+        if (!alarmShouldSound(context)) return if (loud) CH_VIBRATE else CH_NOTIFY
+        if (!context.app.settingsStore.settings.first().rotateSounds) return if (loud) CH_ALARM else CH_NOTIFY
+        return Sonidos.channelId(Sonidos.para(aviso, rotate = true))
+    }
     private const val NOTIFICATION_ID = 1
 
     fun createChannels(context: Context) {
@@ -62,6 +73,7 @@ object AlertNotifier {
             vibrationPattern = longArrayOf(0, 800, 400, 800, 400, 800)
         }
         nm.createNotificationChannels(listOf(notify, alarm, vibrate))
+        Sonidos.createChannels(context)
     }
 
     /**
@@ -97,7 +109,7 @@ object AlertNotifier {
         else if (due.size == 1) "$aviso. Tócala para responder."
         else "$aviso. Después vienen ${due.size - 1} más."
 
-        val b = NotificationCompat.Builder(context, if (loud) loudChannel(context) else CH_NOTIFY)
+        val b = NotificationCompat.Builder(context, channelFor(context, loud, n))
             .setSmallIcon(R.drawable.ic_notify)
             .setContentTitle(title)
             .setContentText(text)

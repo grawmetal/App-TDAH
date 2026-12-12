@@ -26,7 +26,9 @@ class AlarmSound(private val context: Context) {
         if (ringtone?.isPlaying == true || vibrating) return
         GlyphLight.start(context)
         if (alarmShouldSound(context)) {
-            val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+            // Con "sonidos que cambian": el sonido fuerte de esta semana. Si no, la alarma del teléfono.
+            val uri = if (context.app.settingsStore.settings.first().rotateSounds) Sonidos.uri(context, Sonidos.para(3, rotate = true))
+            else RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
                 ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
             ringtone = RingtoneManager.getRingtone(context, uri)?.apply {
                 audioAttributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build()

@@ -230,7 +230,7 @@ class RoutineReceiver : BroadcastReceiver() {
             val loud = level != Level.NOTIFY
             val fullscreen = level == Level.FULLSCREEN || level == Level.REPEAT
             val text = "${avisoLabel(aviso)}. " + if (pendingCount == 1) "Falta 1 por marcar." else "Faltan $pendingCount por marcar."
-            val b = NotificationCompat.Builder(context, if (loud) AlertNotifier.loudChannel(context) else AlertNotifier.CH_NOTIFY)
+            val b = NotificationCompat.Builder(context, AlertNotifier.channelFor(context, loud, aviso))
                 .setSmallIcon(R.drawable.ic_notify)
                 .setContentTitle(joinNames(group.map { it.first.name }))
                 .setContentText(text)
@@ -268,7 +268,9 @@ class RoutineReceiver : BroadcastReceiver() {
             ) { putExtra(EXTRA_ROUTINE_ID, r.id) }
             val loud = level != Level.NOTIFY
             val fullscreen = level == Level.FULLSCREEN || level == Level.REPEAT
-            val b = NotificationCompat.Builder(context, if (loud) AlertNotifier.loudChannel(context) else AlertNotifier.CH_NOTIFY)
+            val channel = if (confirming) (if (loud) AlertNotifier.loudChannel(context) else AlertNotifier.CH_NOTIFY)
+            else AlertNotifier.channelFor(context, loud, aviso)
+            val b = NotificationCompat.Builder(context, channel)
                 .setSmallIcon(R.drawable.ic_notify)
                 .setContentTitle(r.name)
                 .setContentText(

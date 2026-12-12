@@ -3,6 +3,9 @@ package app.insistente.ui
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import app.insistente.alert.AvisoLog
+import app.insistente.alert.Sonido
+import app.insistente.alert.Sonidos
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.background
 import android.app.TimePickerDialog
 import android.text.format.DateFormat
@@ -124,6 +127,18 @@ fun SettingsScreen(onBack: () -> Unit, onPermissions: () -> Unit) {
             Switch(checked = s.respectSilent, onCheckedChange = { save(s.copy(respectSilent = it)) })
         }
 
+        Text("Así suena cada aviso", fontSize = Letra.titulo, fontWeight = FontWeight.SemiBold)
+        Text("Toca uno para oírlo. " + if (s.rotateSounds) "Esta semana:" else "Siempre:", fontSize = Letra.normal)
+        listOf(1 to "Aviso 1", 2 to "Aviso 2", 3 to "Aviso 3 en adelante").forEach { (n, label) ->
+            val sonido = Sonidos.para(n, s.rotateSounds)
+            OutlinedButton(onClick = { previewSound(context, sonido) }, modifier = Modifier.fillMaxWidth()) {
+                Text("▶  $label · ${sonido.name}", fontSize = Letra.grande, modifier = Modifier.fillMaxWidth())
+            }
+        }
+        ToggleRow("Cambiar sonidos cada semana", "Para que tu cerebro no se acostumbre y los siga oyendo.", s.rotateSounds) {
+            save(s.copy(rotateSounds = it))
+        }
+
         ToggleRow("Aviso suave 10 min antes", "Sin sonido fuerte, solo una vibración corta. Así la alarma no te toma por sorpresa.", s.preAlert) {
             save(s.copy(preAlert = it))
         }
@@ -178,5 +193,15 @@ private fun ToggleRow(title: String, detail: String?, checked: Boolean, onChange
             if (detail != null) Text(detail, fontSize = Letra.normal)
         }
         Switch(checked = checked, onCheckedChange = onChange)
+    }
+}
+
+/** Oír un sonido de aviso en Ajustes (suena una vez). */
+private fun previewSound(context: android.content.Context, s: Sonido) {
+    runCatching {
+        android.media.MediaPlayer.create(context.applicationContext, s.res)?.apply {
+            setOnCompletionListener { it.release() }
+            start()
+        }
     }
 }

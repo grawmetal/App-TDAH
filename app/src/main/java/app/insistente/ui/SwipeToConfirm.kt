@@ -24,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -32,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -64,11 +66,20 @@ fun SwipeToConfirm(label: String, onConfirmed: () -> Unit, modifier: Modifier = 
     val view = LocalView.current
     val scope = rememberCoroutineScope()
     val confirm by rememberUpdatedState(onConfirmed)
-    val offset = remember { Animatable(0f) }
+    // La posición se guarda directo (sin animación) mientras arrastras: así nada la puede "trabar".
+    var position by remember { mutableFloatStateOf(0f) }
+    val back = remember { Animatable(0f) }
     var done by remember { mutableStateOf(false) }
     var maxPx by remember { mutableIntStateOf(0) }
     val shape = MaterialTheme.shapes.large
     val thumb = 64.dp
+    fun finish() {
+        if (done) return
+        done = true
+        position = maxPx.toFloat()
+        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        confirm()
+    }
 
     BoxWithConstraints(
         modifier
@@ -83,7 +94,7 @@ fun SwipeToConfirm(label: String, onConfirmed: () -> Unit, modifier: Modifier = 
         Box(
             Modifier
                 .fillMaxHeight()
-                .fillMaxWidth(if (maxPx > 0) (offset.value / maxPx).coerceIn(0f, 1f) else 0f)
+                .fillMaxWidth(if (maxPx > 0) (position / maxPx).coerceIn(0f, 1f) else 0f)
                 // Lo ya deslizado se aclara (no se ensucia): en la alarma queda crema sobre el amarillo.
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest),
         )
@@ -92,12 +103,16 @@ fun SwipeToConfirm(label: String, onConfirmed: () -> Unit, modifier: Modifier = 
             fontSize = Letra.titulo,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.align(Alignment.Center).padding(start = thumb),
+            // El texto se desvanece mientras el círculo avanza, para que no quede tapado.
+            modifier = Modifier
+                .align(Alignment.Center)
+                .padding(horizontal = thumb + 8.dp)
+                .alpha(if (done || maxPx == 0) 1f else (1f - position / maxPx * 1.6f).coerceIn(0f, 1f)),
         )
         Box(
             Modifier
                 .padding(start = 8.dp)
-                .offset { IntOffset(offset.value.roundToInt(), 0) }
+                .offset { IntOffset(position.roundToInt(), 0) }
                 .size(thumb)
                 .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.primary)
@@ -105,16 +120,17 @@ fun SwipeToConfirm(label: String, onConfirmed: () -> Unit, modifier: Modifier = 
                     enabled = !done,
                     orientation = Orientation.Horizontal,
                     state = rememberDraggableState { delta ->
-                        scope.launch { offset.snapTo((offset.value + delta).coerceIn(0f, maxPx.toFloat())) }
+                        position = (position + delta).coerceIn(0f, maxPx.toFloat())
+                        // Llegaste al final: confirma ya, sin esperar a que sueltes el dedo.
+                        if (!done && maxPx > 0 && position >= maxPx * 0.97f) finish()
                     },
                     onDragStopped = {
-                        if (swipeConfirmed(offset.value, maxPx.toFloat())) {
-                            offset.animateTo(maxPx.toFloat(), tween(150))
-                            done = true
-                            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                            confirm()
+                        if (done) return@draggable
+                        if (swipeConfirmed(position, maxPx.toFloat())) {
+                            finish()
                         } else {
-                            offset.animateTo(0f, tween(300))
+                            back.snapTo(position)
+                            back.animateTo(0f, tween(300)) { position = value }
                         }
                     },
                 ),

@@ -40,6 +40,7 @@ object AvisoLog {
         "FULLSCREEN" -> "pantalla completa"
         "REPEAT" -> "repetición"
         "CONFIRM" -> "pregunta suave"
+        "SOFT" -> "aviso suave"
         else -> level
     }
 }

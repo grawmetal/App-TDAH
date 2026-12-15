@@ -13,6 +13,7 @@ import androidx.core.content.ContextCompat
 import app.insistente.MainActivity
 import app.insistente.R
 import app.insistente.alert.PreAlertReceiver
+import app.insistente.alert.AvisoLog
 import app.insistente.app
 import app.insistente.widget.NextWidget
 import app.insistente.data.TaskEntity
@@ -64,6 +65,7 @@ class DayReceiver : BroadcastReceiver() {
             .setAutoCancel(true)
             .build()
         NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, n)
+        AvisoLog.add(context, "Tu día", "faltan ${missing.size}", "SOFT", sound = false, aviso = 0)
     }
 
     companion object {
@@ -76,6 +78,19 @@ class DayReceiver : BroadcastReceiver() {
          * Lo que quedó sin hacer de días que ya se cerraron pasa a Mis tareas (sin fecha, sin alarma).
          * Se llama a las 9 pm y también al abrir la app, por si el teléfono estaba apagado.
          */
+        /**
+         * Pone al día el aviso "Tu día: faltan N" después de palomear: si ya no falta nada, se quita
+         * (y con él el puntito del ícono). Si falta algo, se queda como estaba, sin volver a sonar.
+         */
+        suspend fun refreshNudge(context: Context) {
+            val day = planningDay(System.currentTimeMillis(), ZoneId.systemDefault()).toEpochDay()
+            val missing = context.app.db.dayDao().forDay(day).count { it.doneAt == null }
+            if (missing == 0) NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
+        }
+
+        /** Ya estás viendo Tu día: el recordatorio sobra. */
+        fun clearNudge(context: Context) = NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
+
         suspend fun rollOver(context: Context) {
             val db = context.app.db
             val now = System.currentTimeMillis()
@@ -83,6 +98,7 @@ class DayReceiver : BroadcastReceiver() {
             val left = db.dayDao().undoneBefore(today)
             for (item in left) db.taskDao().insert(TaskEntity(title = item.title, createdAt = now))
             db.dayDao().deleteBefore(today)
+            refreshNudge(context)
             NextWidget.refresh(context)
         }
 

@@ -29,12 +29,16 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import app.insistente.app
+import app.insistente.widget.NextWidget
 import app.insistente.ui.AppHeader
 import app.insistente.ui.BigButton
 import app.insistente.ui.BottomActions
@@ -61,6 +65,8 @@ fun DayScreen(onAllDone: () -> Unit) {
     var adding by remember { mutableStateOf(false) }
     var text by remember { mutableStateOf("") }
     var toDelete by remember { mutableStateOf<DayItem?>(null) }
+    // Si abriste Tu día, el recordatorio de arriba ya no hace falta.
+    androidx.compose.runtime.LaunchedEffect(Unit) { DayReceiver.clearNudge(context) }
     val list = items ?: return
     val done = list.count { it.doneAt != null }
 
@@ -98,6 +104,8 @@ fun DayScreen(onAllDone: () -> Unit) {
                             scope.launch {
                                 val nowDone = item.doneAt == null
                                 dao.update(item.copy(doneAt = if (nowDone) System.currentTimeMillis() else null))
+                                DayReceiver.refreshNudge(context)
+                                NextWidget.refresh(context)
                                 if (nowDone) {
                                     // Palomeaste la última: festejo completo. Si no, solo el sonidito.
                                     if (list.all { it.id == item.id || it.doneAt != null }) onAllDone()
@@ -121,6 +129,13 @@ fun DayScreen(onAllDone: () -> Unit) {
         }
         BottomActions(withNav = true) {
             if (adding) {
+                // El teclado se abre solo: tocas "Agregar algo para hoy" y ya puedes escribir.
+                val focus = remember { FocusRequester() }
+                val keyboard = LocalSoftwareKeyboardController.current
+                androidx.compose.runtime.LaunchedEffect(Unit) {
+                    focus.requestFocus()
+                    keyboard?.show()
+                }
                 OutlinedTextField(
                     value = text,
                     onValueChange = { text = it },
@@ -128,7 +143,7 @@ fun DayScreen(onAllDone: () -> Unit) {
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { add() }),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().focusRequester(focus),
                 )
                 BigButton("Agregar", { add() }, enabled = text.isNotBlank())
                 TextButton(onClick = { adding = false; text = "" }, modifier = Modifier.fillMaxWidth()) {

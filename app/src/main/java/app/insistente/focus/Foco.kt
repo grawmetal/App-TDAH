@@ -13,6 +13,7 @@ import androidx.core.content.ContextCompat
 import app.insistente.MainActivity
 import app.insistente.R
 import app.insistente.alert.PreAlertReceiver
+import app.insistente.alert.AvisoLog
 import app.insistente.app
 
 /** Un rato de trabajo con reloj: qué tarea, cuándo empezó y cuánto dura. */
@@ -153,6 +154,7 @@ object Foco {
             .setAutoCancel(true)
             .build()
         NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, n)
+        AvisoLog.add(context, "Reloj", s.title, "SOFT", sound = false, aviso = 0)
     }
 }
 

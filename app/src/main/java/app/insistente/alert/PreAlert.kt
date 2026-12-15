@@ -102,10 +102,13 @@ class PreAlertReceiver : BroadcastReceiver() {
             .addAction(0, "Ya voy", ok)
             .build()
         NotificationManagerCompat.from(context).notify(notificationId, n)
+        AvisoLog.add(context, "Antes", what, "SOFT", sound = false, aviso = 0)
     }
 
     companion object {
-        const val CH_PRE = "antes"
+        const val CH_PRE = "antes-v2"
+        /** Canal viejo (ponía puntito en el ícono). Se borra. */
+        private const val CH_PRE_OLD = "antes"
         const val ACTION_TASK = "app.insistente.PRE_TASK"
         const val ACTION_ROUTINE = "app.insistente.PRE_ROUTINE"
         const val ACTION_OK = "app.insistente.PRE_OK"
@@ -120,8 +123,12 @@ class PreAlertReceiver : BroadcastReceiver() {
                 setSound(null, null)
                 enableVibration(true)
                 vibrationPattern = longArrayOf(0, 120)
+                // Los avisos suaves no ponen puntito en el ícono.
+                setShowBadge(false)
             }
-            context.getSystemService(NotificationManager::class.java).createNotificationChannel(ch)
+            val nm = context.getSystemService(NotificationManager::class.java)
+            nm.deleteNotificationChannel(CH_PRE_OLD)
+            nm.createNotificationChannel(ch)
         }
 
         private fun taskPi(context: Context, id: Long) =

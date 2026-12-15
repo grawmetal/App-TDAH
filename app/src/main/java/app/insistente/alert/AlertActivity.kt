@@ -94,6 +94,7 @@ class AlertActivity : ComponentActivity() {
     /** Volvió a sonar mientras la pantalla estaba abierta: que vuelva el sonido. */
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
+        sound.resetSilence()
         lifecycleScope.launch {
             if (groupDue(app.db.taskDao().all(), System.currentTimeMillis()).isNotEmpty()) startSound()
         }
@@ -105,8 +106,22 @@ class AlertActivity : ComponentActivity() {
     }
 
     private fun startSound() {
-        lifecycleScope.launch { sound.start() }
+        lifecycleScope.launch {
+            val first = groupDue(app.db.taskDao().all(), System.currentTimeMillis()).firstOrNull() ?: return@launch
+            sound.start(Avisos.count(this@AlertActivity, Avisos.taskKey(first)).coerceAtLeast(1))
+        }
     }
+
+    /** Botones de volumen: callan la alarma al instante, sin marcar nada, para decidir con calma. */
+    override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent?): Boolean {
+        if ((keyCode == android.view.KeyEvent.KEYCODE_VOLUME_DOWN || keyCode == android.view.KeyEvent.KEYCODE_VOLUME_UP) && sound.playing) {
+            sound.silence()
+            android.widget.Toast.makeText(this, "Alarma callada. Decide con calma.", android.widget.Toast.LENGTH_SHORT).show()
+            return true
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
 
     private fun stopSound() = sound.stop()
 }

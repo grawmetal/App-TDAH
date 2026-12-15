@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import app.insistente.app
 import app.insistente.alert.AlarmSound
+import app.insistente.alert.Avisos
 import app.insistente.alarm.Level
 import app.insistente.ui.rememberHomeSsid
 import app.insistente.ui.ConfirmByGesture
@@ -171,6 +172,7 @@ class RoutineActivity : ComponentActivity() {
     /** Otra rutina sonó mientras esta pantalla estaba abierta: mostrar la nueva. */
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
+        sound.resetSilence()
         setIntent(intent)
         val id = intent.getLongExtra(RoutineReceiver.EXTRA_ROUTINE_ID, -1)
         if (id != -1L) routineId = id
@@ -193,8 +195,25 @@ class RoutineActivity : ComponentActivity() {
     }
 
     private fun startSound() {
-        lifecycleScope.launch { sound.start() }
+        lifecycleScope.launch {
+            val r = app.db.routineDao().byId(routineId)
+            val aviso = r?.let {
+                Avisos.count(this@RoutineActivity, Avisos.routineKey(it.id, routineSlot(it, System.currentTimeMillis(), ZoneId.systemDefault())))
+            } ?: 3
+            sound.start(aviso.coerceAtLeast(1))
+        }
     }
+
+    /** Botones de volumen: callan la alarma al instante, sin marcar nada, para decidir con calma. */
+    override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent?): Boolean {
+        if ((keyCode == android.view.KeyEvent.KEYCODE_VOLUME_DOWN || keyCode == android.view.KeyEvent.KEYCODE_VOLUME_UP) && sound.playing) {
+            sound.silence()
+            android.widget.Toast.makeText(this, "Alarma callada. Decide con calma.", android.widget.Toast.LENGTH_SHORT).show()
+            return true
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
 
     private fun stopSound() = sound.stop()
 }

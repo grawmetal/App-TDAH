@@ -32,23 +32,25 @@ object Sonidos {
     fun para(aviso: Int, rotate: Boolean, today: LocalDate = LocalDate.now()): Sonido =
         porEscalon[escalon(aviso)][semana(rotate, today)]
 
-    fun channelId(s: Sonido) = "sonido-${s.key}"
+    fun channelId(s: Sonido) = "sonido2-${s.key}"
 
     /** Un canal por sonido: Android fija el sonido de cada canal. */
     fun createChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
+        // Canales viejos: el aviso 2 sonaba con volumen de alarma (muy fuerte). Se borran.
+        porEscalon.flatten().forEach { nm.deleteNotificationChannel("sonido-${it.key}") }
         porEscalon.forEachIndexed { i, opciones ->
             opciones.forEach { s ->
                 val ch = NotificationChannel(channelId(s), "Aviso ${i + 1}: ${s.name}", NotificationManager.IMPORTANCE_HIGH).apply {
                     description = when (i) {
                         0 -> "Primer aviso, suave"
-                        1 -> "Segundo aviso, un poco más fuerte"
+                        1 -> "Segundo aviso, con el volumen de notificaciones"
                         else -> "Del tercer aviso en adelante: fuerte, vibra y ocupa la pantalla"
                     }
                     setSound(
                         uri(context, s),
                         AudioAttributes.Builder()
-                            .setUsage(if (i == 0) AudioAttributes.USAGE_NOTIFICATION_EVENT else AudioAttributes.USAGE_ALARM)
+                            .setUsage(if (i < 2) AudioAttributes.USAGE_NOTIFICATION_EVENT else AudioAttributes.USAGE_ALARM)
                             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                             .build(),
                     )

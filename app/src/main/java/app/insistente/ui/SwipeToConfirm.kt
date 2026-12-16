@@ -7,9 +7,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -44,6 +41,9 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import kotlin.math.roundToInt
 
 /** ¿El teléfono está bloqueado ahora? Se revisa cada vez que la pantalla vuelve al frente. */
@@ -59,6 +59,8 @@ fun rememberIsLocked(): Boolean {
 /**
  * Deslizar el círculo hasta el final para confirmar.
  * Se usa con el teléfono bloqueado: un toque accidental (en el bolsillo) no confirma nada.
+ * El dedo se sigue en TODA la barra (no solo en el círculo), y confirma en cuanto llega al final,
+ * aunque no hayas soltado. Así no se puede quedar trabado al final sin hacer nada.
  */
 @Composable
 fun SwipeToConfirm(label: String, onConfirmed: () -> Unit, modifier: Modifier = Modifier) {
@@ -66,19 +68,31 @@ fun SwipeToConfirm(label: String, onConfirmed: () -> Unit, modifier: Modifier = 
     val view = LocalView.current
     val scope = rememberCoroutineScope()
     val confirm by rememberUpdatedState(onConfirmed)
-    // La posición se guarda directo (sin animación) mientras arrastras: así nada la puede "trabar".
     var position by remember { mutableFloatStateOf(0f) }
-    val back = remember { Animatable(0f) }
     var done by remember { mutableStateOf(false) }
     var maxPx by remember { mutableIntStateOf(0) }
+    var back by remember { mutableStateOf<Job?>(null) }
     val shape = MaterialTheme.shapes.large
     val thumb = 64.dp
+
     fun finish() {
         if (done) return
         done = true
+        back?.cancel()
         position = maxPx.toFloat()
         view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
         confirm()
+    }
+
+    fun release() {
+        if (done) return
+        if (swipeConfirmed(position, maxPx.toFloat())) { finish(); return }
+        // No llegó: el círculo regresa solo al inicio.
+        val from = position
+        back = scope.launch {
+            val a = Animatable(from)
+            a.animateTo(0f, tween(250)) { if (!done) position = value }
+        }
     }
 
     BoxWithConstraints(
@@ -87,15 +101,27 @@ fun SwipeToConfirm(label: String, onConfirmed: () -> Unit, modifier: Modifier = 
             .height(80.dp)
             .clip(shape)
             .border(BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface), shape)
-            .background(MaterialTheme.colorScheme.surface),
+            .background(MaterialTheme.colorScheme.surface)
+            .pointerInput(Unit) {
+                detectHorizontalDragGestures(
+                    onDragStart = { back?.cancel() },
+                    onDragEnd = { release() },
+                    onDragCancel = { release() },
+                ) { change, delta ->
+                    if (done) return@detectHorizontalDragGestures
+                    change.consume()
+                    position = (position + delta).coerceIn(0f, maxPx.toFloat())
+                    if (maxPx > 0 && position >= maxPx * 0.95f) finish()
+                }
+            },
         contentAlignment = Alignment.CenterStart,
     ) {
         maxPx = with(density) { (maxWidth - thumb - 16.dp).toPx() }.roundToInt().coerceAtLeast(0)
+        val progress = if (maxPx > 0) (position / maxPx).coerceIn(0f, 1f) else 0f
         Box(
             Modifier
                 .fillMaxHeight()
-                .fillMaxWidth(if (maxPx > 0) (position / maxPx).coerceIn(0f, 1f) else 0f)
-                // Lo ya deslizado se aclara (no se ensucia): en la alarma queda crema sobre el amarillo.
+                .fillMaxWidth(progress)
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest),
         )
         Text(
@@ -107,7 +133,7 @@ fun SwipeToConfirm(label: String, onConfirmed: () -> Unit, modifier: Modifier = 
             modifier = Modifier
                 .align(Alignment.Center)
                 .padding(horizontal = thumb + 8.dp)
-                .alpha(if (done || maxPx == 0) 1f else (1f - position / maxPx * 1.6f).coerceIn(0f, 1f)),
+                .alpha(if (done) 1f else (1f - progress * 1.6f).coerceIn(0f, 1f)),
         )
         Box(
             Modifier
@@ -115,28 +141,10 @@ fun SwipeToConfirm(label: String, onConfirmed: () -> Unit, modifier: Modifier = 
                 .offset { IntOffset(position.roundToInt(), 0) }
                 .size(thumb)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary)
-                .draggable(
-                    enabled = !done,
-                    orientation = Orientation.Horizontal,
-                    state = rememberDraggableState { delta ->
-                        position = (position + delta).coerceIn(0f, maxPx.toFloat())
-                        // Llegaste al final: confirma ya, sin esperar a que sueltes el dedo.
-                        if (!done && maxPx > 0 && position >= maxPx * 0.97f) finish()
-                    },
-                    onDragStopped = {
-                        if (done) return@draggable
-                        if (swipeConfirmed(position, maxPx.toFloat())) {
-                            finish()
-                        } else {
-                            back.snapTo(position)
-                            back.animateTo(0f, tween(300)) { position = value }
-                        }
-                    },
-                ),
+                .background(MaterialTheme.colorScheme.primary),
             contentAlignment = Alignment.Center,
         ) {
-            Text("→", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
+            Text(if (done) "✓" else "→", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
         }
     }
 }

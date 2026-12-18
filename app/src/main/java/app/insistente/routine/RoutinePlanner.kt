@@ -121,6 +121,9 @@ enum class WifiAction { RING, NOTHING }
  * Te conectaste a un Wi-Fi. Si la rutina estaba pausada por "No estoy en casa" y es el de casa,
  * se quita la pausa y vuelve a sonar si falta algo.
  */
+/** Minutos que espera el aviso "al llegar a casa" después de conectarse al Wi-Fi. */
+const val ARRIVE_DELAY_MINUTES = 3
+
 fun onWifiConnected(routine: RoutineEntity, connectedToHome: Boolean, pendingCount: Int): Pair<WifiAction, RoutineEntity> {
     if (!routine.pausedUntilHome || !connectedToHome) return WifiAction.NOTHING to routine
     val unpaused = routine.copy(pausedUntilHome = false)

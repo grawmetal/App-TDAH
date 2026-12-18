@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.ZoneId
 
-/** Te conectaste a un Wi-Fi: si es el de casa y una rutina estaba en pausa, vuelve a sonar. */
+/** Te conectaste a un Wi-Fi: si es el de casa y una rutina estaba en pausa, vuelve a sonar a los 3 minutos. */
 class WifiReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val pending = goAsync()
@@ -33,7 +33,10 @@ class WifiReceiver : BroadcastReceiver() {
                     val count = if (r.pausedDay == slot) pendingItems(dao.items(r.id), dao.logs(slot), slot).size else 0
                     val (action, updated) = onWifiConnected(r, atHome, count)
                     if (updated != r) dao.update(updated.copy(pausedDay = if (updated.pausedUntilHome) r.pausedDay else null))
-                    if (action == WifiAction.RING) RoutineReceiver.ring(context, r.id, Level.FULLSCREEN)
+                    // Espera unos minutos: que te dé tiempo de estacionarte y entrar a la casa.
+                    if (action == WifiAction.RING) {
+                        RoutineReceiver.scheduleRing(context, r.id, Level.FULLSCREEN, now + ARRIVE_DELAY_MINUTES * 60_000L)
+                    }
                 }
             } finally {
                 pending.finish()

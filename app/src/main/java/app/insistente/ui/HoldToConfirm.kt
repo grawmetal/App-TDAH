@@ -122,48 +122,48 @@ fun HoldToConfirm(
     }
 }
 
-/** ¿Está activado "mantener oprimido para confirmar" en Ajustes? */
-@Composable
-fun rememberHoldToConfirm(): Boolean {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val settings by remember { context.app.settingsStore.settings }.collectAsState(initial = null)
-    return settings?.holdToConfirm ?: true
-}
-
-/** Confirmar con un gesto largo: deslizar si el teléfono está bloqueado, mantener oprimido si no. */
+/**
+ * La forma ÚNICA de confirmar "Ya lo hice" / "Ya la tomé" en toda la app: deslizar hasta el final.
+ * Igual con el teléfono bloqueado o desbloqueado. Un toque accidental no confirma nada.
+ */
 @Composable
 fun ConfirmByGesture(onConfirmed: () -> Unit, swipeLabel: String = "Desliza para confirmar") {
-    if (rememberIsLocked()) SwipeToConfirm(label = swipeLabel, onConfirmed = onConfirmed)
-    else HoldToConfirm(onConfirmed = onConfirmed)
+    SwipeToConfirm(label = swipeLabel, onConfirmed = onConfirmed)
 }
 
-/** Paso de confirmación de "Ya lo hice": explica, pide mantener oprimido y deja arrepentirse. */
+/** Paso de confirmación de "Ya lo hice": pregunta, pide deslizar y deja echarse para atrás. */
 @Composable
-fun ConfirmDoneStep(title: String, onConfirmed: () -> Unit, onCancel: () -> Unit) {
-    // Con el teléfono bloqueado se confirma deslizando: evita toques accidentales.
-    val locked = rememberIsLocked()
+fun ConfirmDoneStep(
+    title: String,
+    onConfirmed: () -> Unit,
+    onCancel: () -> Unit,
+    question: String = "¿De verdad hiciste \"$title\"?",
+    swipeLabel: String = "Desliza: ya lo hice",
+) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("¿De verdad hiciste \"$title\"?", style = MaterialTheme.typography.titleLarge)
-        if (locked) {
-            Text("Para confirmarlo, desliza el círculo hasta el final.", style = MaterialTheme.typography.bodyLarge)
-            SwipeToConfirm(label = "Desliza para confirmar", onConfirmed = onConfirmed)
-        } else {
-            Text("Para confirmarlo, mantén oprimido el botón. Si te arrepientes, suéltalo.", style = MaterialTheme.typography.bodyLarge)
-            HoldToConfirm(onConfirmed = onConfirmed)
-        }
+        Text(question, style = MaterialTheme.typography.titleLarge)
+        Text("Para confirmarlo, desliza el círculo hasta el final.", style = MaterialTheme.typography.bodyLarge)
+        SwipeToConfirm(label = swipeLabel, onConfirmed = onConfirmed)
         TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) {
-            Text("Me arrepentí, todavía no", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
+            Text("Todavía no", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
         }
     }
 }
 
 /** Lo mismo, en un cuadro, para la lista de tareas. */
 @Composable
-fun ConfirmDoneDialog(title: String, onConfirmed: () -> Unit, onDismiss: () -> Unit) {
+fun ConfirmDoneDialog(
+    title: String,
+    onConfirmed: () -> Unit,
+    onDismiss: () -> Unit,
+    heading: String = "Ya lo hice",
+    question: String = "¿De verdad hiciste \"$title\"?",
+    swipeLabel: String = "Desliza: ya lo hice",
+) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Ya lo hice") },
-        text = { ConfirmDoneStep(title, onConfirmed, onDismiss) },
+        title = { Text(heading) },
+        text = { ConfirmDoneStep(title, onConfirmed, onDismiss, question, swipeLabel) },
         confirmButton = {},
     )
 }

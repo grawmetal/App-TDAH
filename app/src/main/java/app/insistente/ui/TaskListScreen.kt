@@ -64,7 +64,6 @@ fun TaskListScreen(
     var creating by remember { mutableStateOf(false) }
     var toDelete by remember { mutableStateOf<TaskEntity?>(null) }
     var confirmingDone by remember { mutableStateOf<TaskEntity?>(null) }
-    val holdToConfirm = rememberHoldToConfirm()
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         AppHeader(
@@ -125,7 +124,7 @@ fun TaskListScreen(
             items(tasks, key = { it.id }) { t ->
                 TaskCard(
                     t,
-                    onDone = { if (holdToConfirm) confirmingDone = t else onDone(t) },
+                    onDone = { confirmingDone = t },
                     onDelete = { toDelete = t },
                     onAdvance = { onAdvance(t) },
                     onWait = { onWait(t) },

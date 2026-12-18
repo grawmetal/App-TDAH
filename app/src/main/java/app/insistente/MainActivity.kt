@@ -168,7 +168,7 @@ class MainActivity : ComponentActivity() {
                             },
                             onExit = { screen = Screen.LIST },
                         )
-                        Screen.ROUTINES -> RoutineEditScreen(onBack = { screen = Screen.LIST })
+                        Screen.ROUTINES -> RoutineEditScreen(onBack = { screen = Screen.LIST }, onCelebrate = { celebrating = it })
                         Screen.SETTINGS -> SettingsScreen(
                             onBack = { screen = Screen.LIST },
                             onPermissions = { screen = Screen.PERMISSIONS },

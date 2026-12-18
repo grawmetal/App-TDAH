@@ -113,14 +113,6 @@ fun SettingsScreen(onBack: () -> Unit, onPermissions: () -> Unit) {
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Confirmar \"Ya lo hice\" manteniendo oprimido", fontSize = Letra.titulo, fontWeight = FontWeight.SemiBold)
-                Text("Hay que dejar el dedo 10 segundos. Te da tiempo de pensarlo.", fontSize = Letra.normal)
-            }
-            Switch(checked = s.holdToConfirm, onCheckedChange = { save(s.copy(holdToConfirm = it)) })
-        }
-
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
                 Text("En silencio, solo vibrar", fontSize = Letra.titulo, fontWeight = FontWeight.SemiBold)
                 Text("Si el celular está en silencio o vibración, la alarma no suena: vibra y sale en pantalla.", fontSize = Letra.normal)
             }

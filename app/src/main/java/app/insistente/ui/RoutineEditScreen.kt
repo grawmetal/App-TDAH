@@ -60,7 +60,7 @@ import kotlinx.coroutines.launch
 
 /** Lista de rutinas y editor. Los elementos los escribes tú; la app no sugiere medicinas ni dosis. */
 @Composable
-fun RoutineEditScreen(onBack: () -> Unit) {
+fun RoutineEditScreen(onBack: () -> Unit, onCelebrate: (String) -> Unit = {}) {
     val context = LocalContext.current
     val dao = context.app.db.routineDao()
     val routines by remember { dao.observeAll() }.collectAsState(initial = emptyList())
@@ -80,24 +80,20 @@ fun RoutineEditScreen(onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     val scope = rememberCoroutineScope()
     askingEarly?.let { r ->
-        AlertDialog(
-            onDismissRequest = { askingEarly = null },
-            title = { Text("¿Ya tomaste \"${r.name}\"?") },
-            text = { Text("Se marca como tomada y esa alarma ya no suena.", fontSize = Letra.grande) },
-            confirmButton = {
-                TextButton(onClick = {
-                    askingEarly = null
-                    scope.launch {
-                        val which = RoutineActions.takeEarly(context, r)
-                        android.widget.Toast.makeText(
-                            context,
-                            if (which != null) "Listo: marcada la toma $which." else "Ya estaba marcada.",
-                            android.widget.Toast.LENGTH_LONG,
-                        ).show()
-                    }
-                }) { Text("Sí, ya la tomé", fontSize = Letra.grande) }
+        ConfirmDoneDialog(
+            title = r.name,
+            heading = "Ya la tomé",
+            question = "¿De verdad ya tomaste \"${r.name}\"?",
+            swipeLabel = "Desliza: ya la tomé",
+            onConfirmed = {
+                askingEarly = null
+                scope.launch {
+                    val which = RoutineActions.takeEarly(context, r)
+                    if (which != null) onCelebrate(r.name)
+                    else android.widget.Toast.makeText(context, "Ya estaba marcada.", android.widget.Toast.LENGTH_LONG).show()
+                }
             },
-            dismissButton = { TextButton(onClick = { askingEarly = null }) { Text("No", fontSize = Letra.grande) } },
+            onDismiss = { askingEarly = null },
         )
     }
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {

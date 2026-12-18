@@ -94,7 +94,7 @@ private fun FollowUpScreen(onNothingLeft: () -> Unit) {
                                 OutlinedButton(
                                     onClick = { saidNo = saidNo + task.id },
                                     modifier = Modifier.fillMaxWidth().height(60.dp),
-                                ) { Text("No, todavía no", fontSize = Letra.titulo) }
+                                ) { Text("Todavía no", fontSize = Letra.titulo) }
                             } else {
                                 Button(
                                     onClick = { openWhatsApp(context, whatsAppMessage(who, task.title)) },

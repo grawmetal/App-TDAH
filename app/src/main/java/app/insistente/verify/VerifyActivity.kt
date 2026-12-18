@@ -8,6 +8,7 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.BorderStroke
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -43,9 +44,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.insistente.app
 import app.insistente.data.TaskEntity
-import app.insistente.ui.InsistenteTheme
+import app.insistente.ui.SenalTheme
+import app.insistente.ui.CelebrationOverlay
 import app.insistente.ui.SwipeToConfirm
-import app.insistente.ui.rememberIsLocked
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -56,7 +57,8 @@ class VerifyActivity : ComponentActivity() {
         setShowWhenLocked(true)
         setTurnScreenOn(true)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        setContent { InsistenteTheme { VerifyScreen(onNothingLeft = { finish() }) } }
+        // Se ve igual que las alarmas (amarillo): todas las pantallas que interrumpen tienen el mismo look.
+        setContent { SenalTheme { VerifyScreen(onNothingLeft = { finish() }) } }
     }
 }
 
@@ -72,7 +74,7 @@ private fun VerifyScreen(onNothingLeft: () -> Unit) {
     }
     // La tarea muy importante que está esperando su foto.
     var needsProof by remember { mutableStateOf<TaskEntity?>(null) }
-    val locked = rememberIsLocked()
+    var celebrating by remember { mutableStateOf<String?>(null) }
     var askExtra by remember { mutableStateOf<TaskEntity?>(null) }
     // Se guarda aunque Android cierre la app mientras la cámara está abierta.
     var photoTaskId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -88,6 +90,7 @@ private fun VerifyScreen(onNothingLeft: () -> Unit) {
             scope.launch {
                 val fresh = context.app.db.taskDao().byId(id) ?: return@launch
                 VerifyActions.yes(context, fresh, uri)
+                celebrating = fresh.title
             }
             needsProof = null
         }
@@ -95,9 +98,14 @@ private fun VerifyScreen(onNothingLeft: () -> Unit) {
 
     val loaded = all ?: return
     val due = dueVerifications(loaded, now)
-    LaunchedEffect(due.isEmpty()) { if (due.isEmpty()) onNothingLeft() }
+    // Si está el festejo, se espera a que termine antes de cerrar.
+    LaunchedEffect(due.isEmpty(), celebrating) { if (due.isEmpty() && celebrating == null) onNothingLeft() }
+    celebrating?.let { title ->
+        CelebrationOverlay(title) { celebrating = null }
+        return
+    }
 
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.secondaryContainer) {
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(20.dp)) {
             Spacer(Modifier.height(24.dp))
             Text("¿Seguro que lo hiciste?", style = MaterialTheme.typography.headlineLarge)
@@ -124,20 +132,17 @@ private fun VerifyScreen(onNothingLeft: () -> Unit) {
                                 TextButton(onClick = { askExtra = task }) { Text("No puedo tomar foto", fontSize = Letra.grande) }
                             } else {
                                 val sayYes = {
-                                    if (canClose(task)) scope.launch { VerifyActions.yes(context, task) }
+                                    if (canClose(task)) scope.launch { VerifyActions.yes(context, task); celebrating = task.title }
                                     else needsProof = task
                                     Unit
                                 }
-                                // Bloqueado: se desliza, para que un toque accidental no confirme.
-                                if (locked) SwipeToConfirm(label = "Desliza: sí, lo hice", onConfirmed = sayYes)
-                                else Button(
-                                    onClick = sayYes,
-                                    modifier = Modifier.fillMaxWidth().height(64.dp),
-                                ) { Text("Sí, lo hice", fontSize = Letra.titulo) }
+                                // Igual que en toda la app: se confirma deslizando, nunca con un toque.
+                                SwipeToConfirm(label = "Desliza: ya lo hice", onConfirmed = sayYes)
                                 OutlinedButton(
                                     onClick = { scope.launch { VerifyActions.no(context, task) } },
+                                    border = BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface),
                                     modifier = Modifier.fillMaxWidth().height(64.dp),
-                                ) { Text("No, todavía no", fontSize = Letra.titulo) }
+                                ) { Text("Todavía no", fontSize = Letra.titulo, color = MaterialTheme.colorScheme.onSurface) }
                             }
                         }
                     }
@@ -150,15 +155,18 @@ private fun VerifyScreen(onNothingLeft: () -> Unit) {
         AlertDialog(
             onDismissRequest = { askExtra = null },
             title = { Text("¿De verdad lo hiciste?") },
-            text = { Text("\"${task.title}\" es muy importante. Confirma solo si de verdad está hecho.", fontSize = Letra.grande) },
-            confirmButton = {
-                TextButton(onClick = {
-                    scope.launch { VerifyActions.yes(context, task, ProofCapture.CONFIRMED_WITHOUT_PHOTO) }
-                    askExtra = null
-                    needsProof = null
-                }) { Text("Sí, de verdad") }
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("\"${task.title}\" es muy importante. Confirma solo si de verdad está hecho.", fontSize = Letra.grande)
+                    SwipeToConfirm(label = "Desliza: ya lo hice", onConfirmed = {
+                        scope.launch { VerifyActions.yes(context, task, ProofCapture.CONFIRMED_WITHOUT_PHOTO); celebrating = task.title }
+                        askExtra = null
+                        needsProof = null
+                    })
+                }
             },
-            dismissButton = { TextButton(onClick = { askExtra = null }) { Text("Volver") } },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { askExtra = null }) { Text("Todavía no") } },
         )
     }
 }

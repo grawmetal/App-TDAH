@@ -1,5 +1,6 @@
 package app.insistente.focus
 
+import app.insistente.ui.ConfirmDoneDialog
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -44,6 +45,8 @@ import kotlinx.coroutines.delay
  */
 @Composable
 fun FocusScreen(onDone: (FocusSession) -> Unit, onExit: () -> Unit) {
+    // Igual que en toda la app: "Ya lo hice" se confirma deslizando.
+    var confirming by remember { mutableStateOf(false) }
     val context = LocalContext.current
     var session by remember { mutableStateOf(Foco.get(context)) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -119,10 +122,17 @@ fun FocusScreen(onDone: (FocusSession) -> Unit, onExit: () -> Unit) {
                 if (s.pausedAt != null) Foco.resume(context) else Foco.pause(context)
                 session = Foco.get(context)
             }
-            BigButton("Ya terminé", { onDone(s) })
+            BigButton("Ya lo hice", { confirming = true })
             TextButton(onClick = { Foco.clear(context); onExit() }, modifier = Modifier.fillMaxWidth()) {
                 Text("Dejarlo por ahora", fontSize = Letra.grande, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+    }
+    if (confirming) {
+        ConfirmDoneDialog(
+            title = s.title,
+            onConfirmed = { confirming = false; onDone(s) },
+            onDismiss = { confirming = false },
+        )
     }
 }

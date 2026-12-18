@@ -46,6 +46,8 @@ import app.insistente.alert.Avisos
 import app.insistente.alarm.Level
 import app.insistente.ui.rememberHomeSsid
 import app.insistente.ui.ConfirmByGesture
+import app.insistente.ui.ConfirmDoneDialog
+import app.insistente.ui.SwipeToConfirm
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.AlertDialog
 import app.insistente.routine.mark as markItem
@@ -242,6 +244,7 @@ private fun RoutineScreen(routineId: Long, onUserResponded: () -> Unit, onClose:
     val logs by logsFlow.collectAsState(initial = null)
     var message by remember { mutableStateOf<String?>(null) }
     var skipping by remember { mutableStateOf<RoutineItem?>(null) }
+    var taking by remember { mutableStateOf<RoutineItem?>(null) }
     var snoozing by remember { mutableStateOf(false) }
     val homeSsid = rememberHomeSsid()
 
@@ -301,14 +304,12 @@ private fun RoutineScreen(routineId: Long, onUserResponded: () -> Unit, onClose:
                                 )
                             }
                             // Primero "Voy a tomarla" (abajo); la marca llega después, con la pregunta.
+                            // La pantalla ya pregunta "¿Ya la tomaste?": se contesta deslizando, como en toda la app.
                             if (confirming && log == null) {
-                                Button(
-                                    onClick = {
-                                        onUserResponded()
-                                        scope.launch { message = RoutineActions.mark(context, item, Outcome.TAKEN) }
-                                    },
-                                    modifier = Modifier.fillMaxWidth().height(64.dp),
-                                ) { Text("Sí, ya la tomé", fontSize = Letra.titulo) }
+                                SwipeToConfirm(label = "Desliza: ya la tomé", onConfirmed = {
+                                    onUserResponded()
+                                    scope.launch { message = RoutineActions.mark(context, item, Outcome.TAKEN) }
+                                })
                             }
                             if (log == null) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -319,10 +320,7 @@ private fun RoutineScreen(routineId: Long, onUserResponded: () -> Unit, onClose:
                                     // Con varias medicinas: marca solo las que ya tomaste; las demás siguen insistiendo.
                                     if (!confirming) {
                                         androidx.compose.material3.FilledTonalButton(
-                                            onClick = {
-                                                onUserResponded()
-                                                scope.launch { message = RoutineActions.mark(context, item, Outcome.TAKEN) }
-                                            },
+                                            onClick = { onUserResponded(); taking = item },
                                             shape = MaterialTheme.shapes.small,
                                         ) { Text("Ya la tomé", fontSize = Letra.grande) }
                                     }
@@ -364,6 +362,20 @@ private fun RoutineScreen(routineId: Long, onUserResponded: () -> Unit, onClose:
                 ) { Text("Ahora no puedo", fontSize = Letra.titulo, color = MaterialTheme.colorScheme.onSurface) }
             }
         }
+    }
+
+    taking?.let { item ->
+        ConfirmDoneDialog(
+            title = item.name,
+            heading = "Ya la tomé",
+            question = "¿De verdad ya tomaste \"${item.name}\"?",
+            swipeLabel = "Desliza: ya la tomé",
+            onConfirmed = {
+                taking = null
+                scope.launch { message = RoutineActions.mark(context, item, Outcome.TAKEN) }
+            },
+            onDismiss = { taking = null },
+        )
     }
 
     skipping?.let { item ->

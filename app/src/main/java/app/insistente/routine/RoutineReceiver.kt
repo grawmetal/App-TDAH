@@ -294,18 +294,14 @@ class RoutineReceiver : BroadcastReceiver() {
             if (fullscreen && !silent) b.setFullScreenIntent(openPi, true)
             if (silent) b.setSilent(true)
             if (confirming) {
-                val yes = context.app.scheduler.broadcast(RoutineReceiver::class.java, ACTION_CONFIRM_TAKEN, "routine-yes/${r.id}") {
-                    putExtra(EXTRA_ROUTINE_ID, r.id)
-                }
                 val later = context.app.scheduler.broadcast(RoutineReceiver::class.java, ACTION_CONFIRM_LATER, "routine-later/${r.id}") {
                     putExtra(EXTRA_ROUTINE_ID, r.id)
                 }
                 b.setCategory(NotificationCompat.CATEGORY_REMINDER)
                     .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                     .setOnlyAlertOnce(false)
-                // Con varias, se eligen en la pantalla: así lo que falte sigue insistiendo.
-                if (pendingCount == 1) b.addAction(0, "Sí, ya la tomé", yes)
-                else b.addAction(0, "Elegir cuáles tomé", openPi)
+                // "Ya la tomé" abre la pantalla: ahí se confirma deslizando, como en toda la app (y sale el festejo).
+                b.addAction(0, if (pendingCount == 1) "Ya la tomé" else "Marcar cuáles tomé", openPi)
                 b.addAction(0, "Todavía no", later)
             }
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||

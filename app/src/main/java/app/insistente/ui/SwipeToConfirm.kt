@@ -58,7 +58,7 @@ fun rememberIsLocked(): Boolean {
 
 /**
  * Deslizar el círculo hasta el final para confirmar.
- * Se usa con el teléfono bloqueado: un toque accidental (en el bolsillo) no confirma nada.
+ * Es la forma única de confirmar "Ya lo hice" / "Ya la tomé": un toque accidental no confirma nada.
  * El dedo se sigue en TODA la barra (no solo en el círculo), y confirma en cuanto llega al final,
  * aunque no hayas soltado. Así no se puede quedar trabado al final sin hacer nada.
  */

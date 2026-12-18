@@ -135,6 +135,18 @@ fun SettingsScreen(onBack: () -> Unit, onPermissions: () -> Unit) {
                 Text("Oír $label: ${sonido.name}", fontSize = Letra.grande, modifier = Modifier.fillMaxWidth())
             }
         }
+        Text("Volumen de la alarma", fontSize = Letra.titulo, fontWeight = FontWeight.SemiBold)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(0 to "Bajo", 1 to "Medio", 2 to "Alto").forEach { (v, label) ->
+                FilterChip(selected = s.alarmVolume == v, onClick = { save(s.copy(alarmVolume = v)) }, label = { Text(label, fontSize = Letra.grande) })
+            }
+        }
+        Text(
+            "La alarma empieza bajito y sube poco a poco hasta este tope. Con los botones de volumen la callas. " +
+                "Los avisos 1 y 2 usan el volumen de notificaciones del teléfono.",
+            fontSize = Letra.normal,
+        )
+
         ToggleRow("Cambiar sonidos cada semana", "Para que tu cerebro no se acostumbre y los siga oyendo.", s.rotateSounds) {
             save(s.copy(rotateSounds = it))
         }

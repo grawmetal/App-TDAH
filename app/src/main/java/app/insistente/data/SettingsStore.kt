@@ -35,6 +35,7 @@ class SettingsStore(context: Context) {
         val celebrate = booleanPreferencesKey("celebrate")
         val preAlert = booleanPreferencesKey("preAlert")
         val rotateSounds = booleanPreferencesKey("rotateSounds")
+        val alarmVolume = intPreferencesKey("alarmVolume")
     }
 
     val settings: Flow<Settings> = dataStore.data.map { it.toSettings() }
@@ -52,6 +53,7 @@ class SettingsStore(context: Context) {
             p[Keys.celebrate] = s.celebrate
             p[Keys.preAlert] = s.preAlert
             p[Keys.rotateSounds] = s.rotateSounds
+            p[Keys.alarmVolume] = s.alarmVolume
             if (s.homeSsid == null) p.remove(Keys.homeSsid) else p[Keys.homeSsid] = s.homeSsid
         }
     }
@@ -71,6 +73,7 @@ class SettingsStore(context: Context) {
             celebrate = this[Keys.celebrate] ?: d.celebrate,
             preAlert = this[Keys.preAlert] ?: d.preAlert,
             rotateSounds = this[Keys.rotateSounds] ?: d.rotateSounds,
+            alarmVolume = this[Keys.alarmVolume] ?: d.alarmVolume,
         )
     }
 }

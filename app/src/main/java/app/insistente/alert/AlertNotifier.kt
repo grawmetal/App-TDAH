@@ -109,6 +109,8 @@ object AlertNotifier {
         else if (due.size == 1) "$aviso. Tócala para responder."
         else "$aviso. Después vienen ${due.size - 1} más."
 
+        // Con la pantalla de alarma abierta, la notificación se actualiza callada: no dos sonidos a la vez.
+        val sounding = alert && !AlarmScreen.visible
         val b = NotificationCompat.Builder(context, channelFor(context, loud, n))
             .setSmallIcon(R.drawable.ic_notify)
             .setContentTitle(title)
@@ -121,13 +123,13 @@ object AlertNotifier {
             .setAutoCancel(false)
             .setContentIntent(openAlert)
             .setDeleteIntent(onDismiss)
-            .setOnlyAlertOnce(!alert)
+            .setOnlyAlertOnce(!sounding)
         if (fullscreen) b.setFullScreenIntent(openAlert, true)
 
         if (hasPermission(context)) {
             // Cambiar de canal en la misma notificación: se quita y se vuelve a poner.
-            if (alert) nmc.cancel(NOTIFICATION_ID)
-            nmc.notify(NOTIFICATION_ID, if (alert) buildNoticeable(context, b, loud, openAlert) else b.build())
+            if (sounding) nmc.cancel(NOTIFICATION_ID)
+            nmc.notify(NOTIFICATION_ID, if (sounding) buildNoticeable(context, b, loud, openAlert) else b.build())
         }
         if (fullscreen && alert) {
             // Si tienes permiso de "mostrar sobre otras apps", la pantalla sale aunque estés usando el teléfono.

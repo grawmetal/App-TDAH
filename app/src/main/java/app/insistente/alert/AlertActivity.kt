@@ -83,6 +83,7 @@ class AlertActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        sound.attach()
         lifecycleScope.launch {
             val due = groupDue(app.db.taskDao().all(), System.currentTimeMillis())
             if (due.isEmpty()) finish() else startSound()
@@ -102,7 +103,12 @@ class AlertActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
-        stopSound()
+        sound.detach()
+    }
+
+    override fun onDestroy() {
+        sound.detach()
+        super.onDestroy()
     }
 
     private fun startSound() {

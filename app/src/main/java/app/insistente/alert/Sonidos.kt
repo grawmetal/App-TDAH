@@ -20,9 +20,9 @@ data class Sonido(val name: String, val res: Int, val key: String)
 object Sonidos {
     /** Por escalón: dos opciones que se turnan cada semana. */
     val porEscalon: List<List<Sonido>> = listOf(
-        listOf(Sonido("Campanita", R.raw.aviso_campanita, "campanita"), Sonido("Gotas", R.raw.aviso_gotas, "gotas")),
-        listOf(Sonido("Marimba", R.raw.aviso_marimba, "marimba"), Sonido("Silbido", R.raw.aviso_silbido, "silbido")),
-        listOf(Sonido("Alarma", R.raw.aviso_alarma, "alarma"), Sonido("Pulso", R.raw.aviso_pulso, "pulso")),
+        listOf(Sonido("Kalimba", R.raw.aviso_kalimba, "kalimba"), Sonido("Gota", R.raw.aviso_gota, "gota")),
+        listOf(Sonido("Arpa", R.raw.aviso_arpa, "arpa"), Sonido("Llamado", R.raw.aviso_llamado, "llamado")),
+        listOf(Sonido("Marimba", R.raw.aviso_marimba, "marimba"), Sonido("Campanas", R.raw.aviso_campanas, "campanas")),
     )
 
     fun uri(context: Context, s: Sonido): Uri =
@@ -32,25 +32,28 @@ object Sonidos {
     fun para(aviso: Int, rotate: Boolean, today: LocalDate = LocalDate.now()): Sonido =
         porEscalon[escalon(aviso)][semana(rotate, today)]
 
-    fun channelId(s: Sonido) = "sonido2-${s.key}"
+    fun channelId(s: Sonido) = "sonido3-${s.key}"
 
     /** Un canal por sonido: Android fija el sonido de cada canal. */
     fun createChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
-        // Canales viejos: el aviso 2 sonaba con volumen de alarma (muy fuerte). Se borran.
-        porEscalon.flatten().forEach { nm.deleteNotificationChannel("sonido-${it.key}") }
+        // Canales viejos (sonidos estruendosos o con volumen de alarma): se borran.
+        listOf("campanita", "gotas", "marimba", "silbido", "alarma", "pulso").forEach {
+            nm.deleteNotificationChannel("sonido-$it")
+            nm.deleteNotificationChannel("sonido2-$it")
+        }
         porEscalon.forEachIndexed { i, opciones ->
             opciones.forEach { s ->
                 val ch = NotificationChannel(channelId(s), "Aviso ${i + 1}: ${s.name}", NotificationManager.IMPORTANCE_HIGH).apply {
                     description = when (i) {
                         0 -> "Primer aviso, suave"
                         1 -> "Segundo aviso, con el volumen de notificaciones"
-                        else -> "Del tercer aviso en adelante: fuerte, vibra y ocupa la pantalla"
+                        else -> "Del tercer aviso en adelante: claro pero cálido, vibra y ocupa la pantalla"
                     }
                     setSound(
                         uri(context, s),
                         AudioAttributes.Builder()
-                            .setUsage(if (i < 2) AudioAttributes.USAGE_NOTIFICATION_EVENT else AudioAttributes.USAGE_ALARM)
+                            .setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT)
                             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                             .build(),
                     )

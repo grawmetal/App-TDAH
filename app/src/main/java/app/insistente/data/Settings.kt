@@ -19,4 +19,6 @@ data class Settings(
     val preAlert: Boolean = true,
     /** Cada aviso suena distinto y los sonidos cambian cada semana. */
     val rotateSounds: Boolean = true,
+    /** Qué tan fuerte llega la alarma en pantalla: 0 bajo, 1 medio, 2 alto. */
+    val alarmVolume: Int = 1,
 )

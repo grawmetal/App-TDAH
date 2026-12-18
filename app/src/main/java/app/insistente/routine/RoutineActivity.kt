@@ -181,6 +181,7 @@ class RoutineActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        sound.attach()
         lifecycleScope.launch {
             val r = app.db.routineDao().byId(routineId)
             if (r?.alertLevel != null) startSound()
@@ -191,7 +192,12 @@ class RoutineActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
-        stopSound()
+        sound.detach()
+    }
+
+    override fun onDestroy() {
+        sound.detach()
+        super.onDestroy()
     }
 
     private fun startSound() {

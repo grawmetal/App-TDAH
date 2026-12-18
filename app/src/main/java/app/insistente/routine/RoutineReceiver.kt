@@ -2,6 +2,7 @@ package app.insistente.routine
 
 import app.insistente.alert.PreAlertReceiver
 import app.insistente.alert.buildNoticeable
+import app.insistente.alert.AlarmScreen
 import app.insistente.widget.NextWidget
 
 import app.insistente.alert.Avisos
@@ -242,14 +243,16 @@ class RoutineReceiver : BroadcastReceiver() {
                 .setContentIntent(openPi)
                 .setDeleteIntent(dismissPi)
             if (fullscreen && !silent) b.setFullScreenIntent(openPi, true)
-            if (silent) b.setSilent(true)
+            // Con la pantalla de alarma abierta, el aviso de arriba va callado: no dos sonidos a la vez.
+            val quiet = silent || AlarmScreen.visible
+            if (quiet) b.setSilent(true)
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
                 ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
             ) {
                 val nmc = NotificationManagerCompat.from(context)
                 for (g in group) nmc.cancel(notificationId(g.first.id))
-                if (!silent) nmc.cancel(GROUP_NOTIFICATION_ID)
-                nmc.notify(GROUP_NOTIFICATION_ID, if (silent) b.build() else buildNoticeable(context, b, loud, openPi))
+                if (!quiet) nmc.cancel(GROUP_NOTIFICATION_ID)
+                nmc.notify(GROUP_NOTIFICATION_ID, if (quiet) b.build() else buildNoticeable(context, b, loud, openPi))
             }
             if (fullscreen && !silent) runCatching { context.startActivity(open) }
         }

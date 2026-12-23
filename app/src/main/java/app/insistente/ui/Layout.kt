@@ -1,6 +1,17 @@
 package app.insistente.ui
 
 import androidx.compose.foundation.background
+import android.content.res.Configuration
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -39,22 +50,28 @@ import androidx.compose.ui.unit.sp
  */
 @Composable
 fun AppHeader(title: String, subtitle: String? = null, content: (@Composable ColumnScope.() -> Unit)? = null) {
+    val landscape = isLandscape()
     Column(
         Modifier
             .fillMaxWidth()
             .background(
                 MaterialTheme.colorScheme.primaryContainer,
-                RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp),
+                RoundedCornerShape(bottomStart = if (landscape) 24.dp else 32.dp, bottomEnd = if (landscape) 24.dp else 32.dp),
             )
             .statusBarsPadding()
-            .padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+            // En horizontal casi no hay alto: el encabezado se hace más bajito.
+            .padding(start = 24.dp, end = 24.dp, top = if (landscape) 4.dp else 12.dp, bottom = if (landscape) 8.dp else 18.dp),
+        verticalArrangement = Arrangement.spacedBy(if (landscape) 2.dp else 6.dp),
     ) {
-        Text(title, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+        Text(
+            title,
+            style = if (landscape) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
+        )
         if (subtitle != null) {
             Text(
                 subtitle,
-                style = MaterialTheme.typography.bodyLarge,
+                style = if (landscape) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
             )
         }
@@ -133,4 +150,60 @@ fun SoftButton(text: String, onClick: () -> Unit) {
         ),
         modifier = Modifier.fillMaxWidth().height(56.dp),
     ) { Text(text, fontSize = Letra.grande, fontWeight = FontWeight.Bold) }
+}
+
+/** ¿El teléfono está acostado (horizontal)? */
+@Composable
+fun isLandscape(): Boolean = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+/**
+ * Columna que se puede deslizar si no cabe, pero que mide al menos todo el alto disponible.
+ * Así un Spacer(weight) o un acomodo "abajo" siguen funcionando, y nada se aplasta ni se corta.
+ */
+@Composable
+fun ScrollColumn(
+    modifier: Modifier = Modifier,
+    verticalArrangement: Arrangement.Vertical = Arrangement.Top,
+    horizontalAlignment: Alignment.Horizontal = Alignment.Start,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    BoxWithConstraints(modifier) {
+        val minH = maxHeight
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = minH),
+            verticalArrangement = verticalArrangement,
+            horizontalAlignment = horizontalAlignment,
+            content = content,
+        )
+    }
+}
+
+/**
+ * Pantallas que interrumpen (alarmas): en vertical, lo de arriba arriba y lo que toca + botones abajo,
+ * al alcance del pulgar. En horizontal, dos columnas: lo que toca a la izquierda y los botones a la derecha.
+ * Las dos partes se pueden deslizar, así nunca se esconde un botón.
+ */
+@Composable
+fun AdaptivePane(
+    modifier: Modifier = Modifier,
+    spacing: Dp = 14.dp,
+    top: @Composable ColumnScope.() -> Unit = {},
+    info: @Composable ColumnScope.() -> Unit,
+    actions: @Composable ColumnScope.() -> Unit,
+) {
+    if (isLandscape()) {
+        Row(modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            ScrollColumn(Modifier.weight(1f).fillMaxHeight(), Arrangement.spacedBy(spacing / 2, Alignment.CenterVertically)) {
+                top(); info()
+            }
+            ScrollColumn(Modifier.weight(1f).fillMaxHeight(), Arrangement.spacedBy(spacing, Alignment.CenterVertically), content = actions)
+        }
+    } else {
+        ScrollColumn(modifier.fillMaxSize(), Arrangement.spacedBy(spacing)) {
+            top()
+            Spacer(Modifier.weight(1f))
+            info()
+            actions()
+        }
+    }
 }

@@ -101,6 +101,7 @@ fun CelebrationOverlay(title: String, onFinished: () -> Unit) {
     val check = remember { Animatable(0f) }
     val burst = remember { Animatable(0f) }
     val count = remember { Festejo.addToday(context) }
+    val landscape = isLandscape()
     // Se cierra una sola vez, aunque toques la pantalla justo cuando se quita sola.
     var finished by remember { mutableStateOf(false) }
     val finish = { if (!finished) { finished = true; onFinished() } }
@@ -120,11 +121,11 @@ fun CelebrationOverlay(title: String, onFinished: () -> Unit) {
             .fillMaxSize()
             .background(Senal.Marino)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { finish() }
-            .padding(32.dp),
+            .padding(if (landscape) 16.dp else 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Canvas(Modifier.size(220.dp)) {
+        Canvas(Modifier.size(if (landscape) 140.dp else 220.dp)) {
             val c = Offset(size.width / 2, size.height / 2)
             val r = size.minDimension * 0.30f
             // Puntitos que salen hacia afuera, con los colores de la app.

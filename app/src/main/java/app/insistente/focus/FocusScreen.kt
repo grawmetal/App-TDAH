@@ -1,6 +1,10 @@
 package app.insistente.focus
 
 import app.insistente.ui.ConfirmDoneDialog
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.ColumnScope
+import app.insistente.ui.isLandscape
+import app.insistente.ui.ScrollColumn
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -69,15 +73,17 @@ fun FocusScreen(onDone: (FocusSession) -> Unit, onExit: () -> Unit) {
                 else -> "Empezaste hace $elapsedMin min"
             },
         )
+        val landscape = isLandscape()
+        val clock: @Composable (Modifier) -> Unit = { mod ->
         Column(
-            Modifier.weight(1f).fillMaxWidth().padding(horizontal = 24.dp),
+            mod.fillMaxWidth().padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
             val face = MaterialTheme.colorScheme.surfaceContainer
             val center = MaterialTheme.colorScheme.background
             val ring = MaterialTheme.colorScheme.onSurface
-            Box(Modifier.size(260.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(if (landscape) 170.dp else 260.dp), contentAlignment = Alignment.Center) {
                 Canvas(Modifier.fillMaxSize()) {
                     val stroke = 4.dp.toPx()
                     val r = size.minDimension / 2 - stroke
@@ -105,7 +111,7 @@ fun FocusScreen(onDone: (FocusSession) -> Unit, onExit: () -> Unit) {
                 else "Tú elegiste ${s.minutes} min. No pasa nada si te pasas.",
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 16.dp),
+                modifier = Modifier.padding(top = if (landscape) 8.dp else 16.dp),
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
                 FOCUS_OPTIONS.forEach { m ->
@@ -117,7 +123,8 @@ fun FocusScreen(onDone: (FocusSession) -> Unit, onExit: () -> Unit) {
                 }
             }
         }
-        BottomActions {
+        }
+        val buttons: @Composable ColumnScope.() -> Unit = {
             SoftButton(if (s.pausedAt != null) "Seguir" else "Pausar") {
                 if (s.pausedAt != null) Foco.resume(context) else Foco.pause(context)
                 session = Foco.get(context)
@@ -126,6 +133,16 @@ fun FocusScreen(onDone: (FocusSession) -> Unit, onExit: () -> Unit) {
             TextButton(onClick = { Foco.clear(context); onExit() }, modifier = Modifier.fillMaxWidth()) {
                 Text("Dejarlo por ahora", fontSize = Letra.grande, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+        }
+        // En horizontal: el reloj a la izquierda y los botones a la derecha.
+        if (landscape) {
+            Row(Modifier.weight(1f).fillMaxWidth().padding(end = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                clock(Modifier.weight(1f))
+                ScrollColumn(Modifier.weight(1f).fillMaxHeight(), Arrangement.spacedBy(10.dp, Alignment.CenterVertically), content = buttons)
+            }
+        } else {
+            clock(Modifier.weight(1f))
+            BottomActions(content = buttons)
         }
     }
     if (confirming) {

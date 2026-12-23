@@ -52,6 +52,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.AlertDialog
 import app.insistente.routine.mark as markItem
 import app.insistente.ui.SenalTheme
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.ColumnScope
+import app.insistente.ui.isLandscape
+import app.insistente.ui.ScrollColumn
 import androidx.compose.foundation.BorderStroke
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -276,91 +280,105 @@ private fun RoutineScreen(routineId: Long, onUserResponded: () -> Unit, onClose:
     }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-        Column(Modifier.safeDrawingPadding().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(routine.name, style = MaterialTheme.typography.displaySmall, modifier = Modifier.padding(top = 24.dp))
-            // Si sonaban varias rutinas juntas, se ven una por una.
-            val others = routines.orEmpty().count { it.id != routine.id && it.alertLevel != null && it.enabled && !it.pausedUntilHome }
-            if (others > 0) Text(if (others == 1) "Después viene 1 rutina más." else "Después vienen $others rutinas más.", style = MaterialTheme.typography.bodyLarge)
-            Text(
-                when {
-                    complete -> "¡Listo! Todo marcado."
-                    confirming -> if (one) "¿Ya la tomaste?" else "¿Ya las tomaste? Marca cada una:"
-                    else -> "Te toca:"
-                },
-                style = MaterialTheme.typography.titleLarge,
-            )
-            message?.let { Text(it, fontSize = Letra.grande, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error) }
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.weight(1f)) {
-                items(items, key = { it.id }) { item ->
-                    val log = todayLogs.firstOrNull { it.itemId == item.id }
-                    Card(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(item.name, fontSize = Letra.titulo, fontWeight = FontWeight.SemiBold)
-                            if (log != null) {
-                                Text(
-                                    (if (log.outcome == Outcome.TAKEN) "Tomada a las " else if (repeats) "Saltada esta vez, a las " else "Saltada hoy, a las ") + hhmm(log.at),
-                                    fontSize = Letra.grande,
-                                    fontWeight = FontWeight.Bold,
-                                )
-                            }
-                            // Primero "Voy a tomarla" (abajo); la marca llega después, con la pregunta.
-                            // La pantalla ya pregunta "¿Ya la tomaste?": se contesta deslizando, como en toda la app.
-                            if (confirming && log == null) {
-                                SwipeToConfirm(label = "Desliza: ya la tomé", onConfirmed = {
-                                    onUserResponded()
-                                    scope.launch { message = RoutineActions.mark(context, item, Outcome.TAKEN) }
-                                })
-                            }
-                            if (log == null) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    // Saltar es discreto y pide confirmación: no se toca por nervios.
-                                    TextButton(onClick = { onUserResponded(); skipping = item }, modifier = Modifier.weight(1f)) {
-                                        Text(if (repeats) "Esta vez no la tomo…" else "Hoy no la tomo…", fontSize = Letra.normal, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    }
-                                    // Con varias medicinas: marca solo las que ya tomaste; las demás siguen insistiendo.
-                                    if (!confirming) {
-                                        androidx.compose.material3.FilledTonalButton(
-                                            onClick = { onUserResponded(); taking = item },
-                                            shape = MaterialTheme.shapes.small,
-                                        ) { Text("Ya la tomé", fontSize = Letra.grande) }
+        val landscape = isLandscape()
+        val header: @Composable ColumnScope.() -> Unit = {
+                Text(routine.name, style = MaterialTheme.typography.displaySmall, modifier = Modifier.padding(top = if (landscape) 0.dp else 24.dp))
+                // Si sonaban varias rutinas juntas, se ven una por una.
+                val others = routines.orEmpty().count { it.id != routine.id && it.alertLevel != null && it.enabled && !it.pausedUntilHome }
+                if (others > 0) Text(if (others == 1) "Después viene 1 rutina más." else "Después vienen $others rutinas más.", style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    when {
+                        complete -> "¡Listo! Todo marcado."
+                        confirming -> if (one) "¿Ya la tomaste?" else "¿Ya las tomaste? Marca cada una:"
+                        else -> "Te toca:"
+                    },
+                    style = MaterialTheme.typography.titleLarge,
+                )
+                message?.let { Text(it, fontSize = Letra.grande, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error) }
+        }
+        val list: @Composable ColumnScope.() -> Unit = {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.weight(1f)) {
+                    items(items, key = { it.id }) { item ->
+                        val log = todayLogs.firstOrNull { it.itemId == item.id }
+                        Card(Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(item.name, fontSize = Letra.titulo, fontWeight = FontWeight.SemiBold)
+                                if (log != null) {
+                                    Text(
+                                        (if (log.outcome == Outcome.TAKEN) "Tomada a las " else if (repeats) "Saltada esta vez, a las " else "Saltada hoy, a las ") + hhmm(log.at),
+                                        fontSize = Letra.grande,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                }
+                                // Primero "Voy a tomarla" (abajo); la marca llega después, con la pregunta.
+                                // La pantalla ya pregunta "¿Ya la tomaste?": se contesta deslizando, como en toda la app.
+                                if (confirming && log == null) {
+                                    SwipeToConfirm(label = "Desliza: ya la tomé", onConfirmed = {
+                                        onUserResponded()
+                                        scope.launch { message = RoutineActions.mark(context, item, Outcome.TAKEN) }
+                                    })
+                                }
+                                if (log == null) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        // Saltar es discreto y pide confirmación: no se toca por nervios.
+                                        TextButton(onClick = { onUserResponded(); skipping = item }, modifier = Modifier.weight(1f)) {
+                                            Text(if (repeats) "Esta vez no la tomo…" else "Hoy no la tomo…", fontSize = Letra.normal, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                        // Con varias medicinas: marca solo las que ya tomaste; las demás siguen insistiendo.
+                                        if (!confirming) {
+                                            androidx.compose.material3.FilledTonalButton(
+                                                onClick = { onUserResponded(); taking = item },
+                                                shape = MaterialTheme.shapes.small,
+                                            ) { Text("Ya la tomé", fontSize = Letra.grande) }
+                                        }
                                     }
                                 }
                             }
                         }
                     }
                 }
+        }
+        val buttons: @Composable ColumnScope.() -> Unit = {
+                if (!complete && !confirming) {
+                    Button(
+                        onClick = {
+                            onUserResponded()
+                            scope.launch { RoutineActions.goingToTake(context, routine); onClose() }
+                        },
+                        shape = MaterialTheme.shapes.large,
+                        modifier = Modifier.fillMaxWidth().height(80.dp),
+                    ) { Text(if (one) "Voy a tomarla" else "Voy a tomarlas", fontSize = Letra.enorme, fontWeight = FontWeight.ExtraBold) }
+                    Text(
+                        "En $CONFIRM_AFTER_MINUTES minutos te pregunto si ya la${if (one) "" else "s"} tomaste.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+                if (!complete && confirming) {
+                    OutlinedButton(
+                        onClick = {
+                            onUserResponded()
+                            scope.launch { RoutineActions.goingToTake(context, routine); onClose() }
+                        },
+                        border = BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface),
+                        modifier = Modifier.fillMaxWidth().height(64.dp),
+                    ) { Text("Todavía no, pregúntame en $CONFIRM_AFTER_MINUTES min", fontSize = Letra.grande, color = MaterialTheme.colorScheme.onSurface) }
+                }
+                if (!complete) {
+                    OutlinedButton(
+                        onClick = { onUserResponded(); snoozing = true },
+                        border = BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface),
+                        modifier = Modifier.fillMaxWidth().height(64.dp),
+                    ) { Text("Ahora no puedo", fontSize = Letra.titulo, color = MaterialTheme.colorScheme.onSurface) }
+                }
+        }
+        // En horizontal: la lista a la izquierda y los botones a la derecha (se pueden deslizar).
+        if (landscape) {
+            Row(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) { header(); list() }
+                ScrollColumn(Modifier.weight(1f).fillMaxHeight(), Arrangement.spacedBy(12.dp, Alignment.CenterVertically), content = buttons)
             }
-            if (!complete && !confirming) {
-                Button(
-                    onClick = {
-                        onUserResponded()
-                        scope.launch { RoutineActions.goingToTake(context, routine); onClose() }
-                    },
-                    shape = MaterialTheme.shapes.large,
-                    modifier = Modifier.fillMaxWidth().height(80.dp),
-                ) { Text(if (one) "Voy a tomarla" else "Voy a tomarlas", fontSize = Letra.enorme, fontWeight = FontWeight.ExtraBold) }
-                Text(
-                    "En $CONFIRM_AFTER_MINUTES minutos te pregunto si ya la${if (one) "" else "s"} tomaste.",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-            if (!complete && confirming) {
-                OutlinedButton(
-                    onClick = {
-                        onUserResponded()
-                        scope.launch { RoutineActions.goingToTake(context, routine); onClose() }
-                    },
-                    border = BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface),
-                    modifier = Modifier.fillMaxWidth().height(64.dp),
-                ) { Text("Todavía no, pregúntame en $CONFIRM_AFTER_MINUTES min", fontSize = Letra.grande, color = MaterialTheme.colorScheme.onSurface) }
-            }
-            if (!complete) {
-                OutlinedButton(
-                    onClick = { onUserResponded(); snoozing = true },
-                    border = BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface),
-                    modifier = Modifier.fillMaxWidth().height(64.dp),
-                ) { Text("Ahora no puedo", fontSize = Letra.titulo, color = MaterialTheme.colorScheme.onSurface) }
-            }
+        } else {
+            Column(Modifier.safeDrawingPadding().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { header(); list(); buttons() }
         }
     }
 

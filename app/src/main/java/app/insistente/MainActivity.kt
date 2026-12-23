@@ -1,5 +1,8 @@
 package app.insistente
 
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
 import app.insistente.ui.CelebrationOverlay
 import app.insistente.focus.Foco
 import app.insistente.widget.NextWidget
@@ -140,7 +143,12 @@ class MainActivity : ComponentActivity() {
                     else -> null
                 }
                 Surface(Modifier.fillMaxSize(), color = androidx.compose.material3.MaterialTheme.colorScheme.background) {
-                  androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {
+                  // En horizontal, la barra de botones y la cámara quedan a los lados: nada se mete debajo.
+                  androidx.compose.foundation.layout.Column(
+                      Modifier.fillMaxSize().windowInsetsPadding(
+                          WindowInsets.safeDrawing.only(androidx.compose.foundation.layout.WindowInsetsSides.Horizontal),
+                      ),
+                  ) {
                   androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
                     when (screen) {
                         Screen.LIST -> TaskListScreen(

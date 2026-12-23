@@ -21,14 +21,13 @@ fun phoneSideways(context: Context): Boolean = runCatching {
 }.getOrDefault(false)
 
 /**
- * Para que la alarma se note aunque estés viendo un video: el aviso de arriba sigue sonando
- * y vibrando hasta que lo toques, y trae un botón "Abrir".
- * Devuelve la notificación lista para publicar.
+ * Con el teléfono acostado (viendo un video) la pantalla completa no sale: el aviso de arriba
+ * trae un botón "Abrir" grande para llegar a la alarma.
+ * Suena UNA vez, como cualquier aviso. Antes repetía el sonido sin parar hasta tocarlo
+ * (y los botones de volumen no lo callaban): eso molestaba más de lo que ayudaba.
+ * El siguiente aviso llega a su hora, como siempre.
  */
 fun buildNoticeable(context: Context, b: NotificationCompat.Builder, loud: Boolean, open: android.app.PendingIntent): Notification {
-    val sideways = loud && phoneSideways(context)
-    if (sideways) b.addAction(0, "Abrir", open)
-    val n = b.build()
-    if (sideways) n.flags = n.flags or Notification.FLAG_INSISTENT
-    return n
+    if (loud && phoneSideways(context)) b.addAction(0, "Abrir", open)
+    return b.build()
 }

@@ -49,6 +49,10 @@ import androidx.lifecycle.lifecycleScope
 import app.insistente.app
 import app.insistente.data.TaskEntity
 import app.insistente.ui.SenalTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
+import app.insistente.ui.isLandscape
+import app.insistente.ui.AdaptivePane
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.BorderStroke
@@ -159,22 +163,25 @@ private fun AlertScreen(onUserResponded: () -> Unit, onNothingLeft: () -> Unit) 
     if (due.isEmpty()) return
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-        Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp, vertical = 20.dp)) {
-            Spacer(Modifier.height(32.dp))
+        Box(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp, vertical = 20.dp)) {
             // Una a la vez: aunque haya varias, solo ves la primera. Al responderla, aparece la siguiente.
             val task = due.first()
             val aviso = Avisos.count(context, Avisos.taskKey(task)).coerceAtLeast(1)
-            Text("Te toca", style = MaterialTheme.typography.titleLarge)
-            Text(
-                avisoLabel(aviso) + if (due.size > 1) ". Después vienen ${due.size - 1} más." else ".",
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            Spacer(Modifier.height(8.dp))
-            // La tarea y sus botones se acomodan abajo, donde llega el pulgar.
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.Bottom) {
+            val landscape = isLandscape()
+            val top: @Composable ColumnScope.() -> Unit = {
+                if (!landscape) Spacer(Modifier.height(32.dp))
+                Text("Te toca", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    avisoLabel(aviso) + if (due.size > 1) ". Después vienen ${due.size - 1} más." else ".",
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            }
+            // La tarea y sus botones se acomodan abajo, donde llega el pulgar (en horizontal, a la derecha).
+            run {
                 androidx.compose.runtime.key(task.id) {
                     AlertCard(
                         task = task,
+                        top = top,
                         stuck = aviso >= EscalationPlanner.CALM_AFTER_AVISOS,
                         error = errors[task.id],
                         onFirstStep = { step ->
@@ -225,6 +232,7 @@ private fun AlertScreen(onUserResponded: () -> Unit, onNothingLeft: () -> Unit) 
 @Composable
 private fun AlertCard(
     task: TaskEntity,
+    top: @Composable ColumnScope.() -> Unit,
     stuck: Boolean,
     error: String?,
     onFirstStep: (String) -> Unit,
@@ -237,16 +245,16 @@ private fun AlertCard(
     // "Ya lo hice" no cierra al tocarlo: abre un paso donde hay que deslizar para confirmar.
     var confirming by remember { mutableStateOf(false) }
     if (stuck && !confirming) {
-        StuckCard(task, error, onStart, onFirstStep, onPostpone, onTomorrow, onDone = {
+        StuckCard(task, top, error, onStart, onFirstStep, onPostpone, onTomorrow, onDone = {
             onAskDone()
             confirming = true
         })
         return
     }
-    Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    AdaptivePane(top = top, info = {
         Text(AlertNotifier.displayText(task), style = MaterialTheme.typography.displayMedium)
         if (!task.nextStep.isNullOrBlank()) Text("Es parte de: ${task.title}", style = MaterialTheme.typography.bodyLarge)
-        Spacer(Modifier.height(4.dp))
+    }, actions = {
         Button(
             onClick = onStart,
             shape = MaterialTheme.shapes.large,
@@ -275,7 +283,7 @@ private fun AlertCard(
         if (error != null) {
             Text(error, color = MaterialTheme.colorScheme.error, fontSize = Letra.grande, fontWeight = FontWeight.Bold)
         }
-    }
+    })
 }
 
 /**
@@ -285,6 +293,7 @@ private fun AlertCard(
 @Composable
 private fun StuckCard(
     task: TaskEntity,
+    top: @Composable ColumnScope.() -> Unit,
     error: String?,
     onStart: () -> Unit,
     onFirstStep: (String) -> Unit,
@@ -293,10 +302,10 @@ private fun StuckCard(
     onDone: () -> Unit,
 ) {
     var askingStep by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    AdaptivePane(spacing = 12.dp, top = top, info = {
         Text(AlertNotifier.displayText(task), style = MaterialTheme.typography.titleLarge)
         Text("Llevas rato sin poder. ¿Qué pasa?", style = MaterialTheme.typography.displaySmall)
-        Spacer(Modifier.height(4.dp))
+    }, actions = {
         ChoiceButton("Es muy grande: ¿cuál es el primer paso?") { askingStep = true }
         ChoiceButton("Cámbiala de hora", onPostpone)
         ChoiceButton("Hoy no, pásala a mañana", onTomorrow)
@@ -311,7 +320,7 @@ private fun StuckCard(
         if (error != null) {
             Text(error, color = MaterialTheme.colorScheme.error, fontSize = Letra.grande, fontWeight = FontWeight.Bold)
         }
-    }
+    })
     if (askingStep) {
         var step by remember { mutableStateOf("") }
         androidx.compose.material3.AlertDialog(

@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import app.insistente.app
 import app.insistente.alert.AlarmSound
+import app.insistente.alert.AlarmKind
 import app.insistente.alert.Avisos
 import app.insistente.alarm.Level
 import app.insistente.ui.rememberHomeSsid
@@ -164,7 +165,7 @@ fun hhmm(ms: Long): String = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefaul
  * No se puede cerrar hasta marcarlos todos (o pausar con "No estoy en casa").
  */
 class RoutineActivity : ComponentActivity() {
-    private val sound by lazy { AlarmSound(this) }
+    private val sound by lazy { AlarmSound(this, AlarmKind.ROUTINE) }
     private var routineId by mutableLongStateOf(-1L)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -187,7 +188,7 @@ class RoutineActivity : ComponentActivity() {
     private fun closeOrNext() {
         lifecycleScope.launch {
             val next = RoutineReceiver.ringingGroup(this@RoutineActivity).firstOrNull { it.first.id != routineId }
-            if (next != null) routineId = next.first.id else finish()
+            if (next != null) { routineId = next.first.id; startSound() } else finish()
         }
     }
 
@@ -197,7 +198,8 @@ class RoutineActivity : ComponentActivity() {
         sound.resetSilence()
         setIntent(intent)
         val id = intent.getLongExtra(RoutineReceiver.EXTRA_ROUTINE_ID, -1)
-        if (id != -1L) routineId = id
+        // Si cambia a otra rutina, el sonido de la anterior se apaga; la nueva suena solo si de verdad está sonando.
+        if (id != -1L && id != routineId) { sound.stop(); routineId = id }
         startSound()
     }
 
@@ -205,8 +207,7 @@ class RoutineActivity : ComponentActivity() {
         super.onStart()
         sound.attach()
         lifecycleScope.launch {
-            val r = app.db.routineDao().byId(routineId)
-            if (r?.alertLevel != null) startSound()
+            startSound()
             // Ya la estás viendo: el aviso de arriba deja de sonar.
             RoutineReceiver.refreshGroup(this@RoutineActivity)
         }
@@ -224,10 +225,11 @@ class RoutineActivity : ComponentActivity() {
 
     private fun startSound() {
         lifecycleScope.launch {
-            val r = app.db.routineDao().byId(routineId)
-            val aviso = r?.let {
-                Avisos.count(this@RoutineActivity, Avisos.routineKey(it.id, routineSlot(it, System.currentTimeMillis(), ZoneId.systemDefault())))
-            } ?: 3
+            // Solo suena si la rutina de verdad está sonando: no para "¿Ya la tomaste?" (es un aviso suave),
+            // ni si está apagada o en pausa.
+            val r = app.db.routineDao().byId(routineId) ?: return@launch
+            if (r.alertLevel == null || !r.enabled || r.pausedUntilHome) return@launch
+            val aviso = Avisos.count(this@RoutineActivity, Avisos.routineKey(r.id, routineSlot(r, System.currentTimeMillis(), ZoneId.systemDefault())))
             sound.start(aviso.coerceAtLeast(1))
         }
     }

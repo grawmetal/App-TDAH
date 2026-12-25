@@ -89,8 +89,9 @@ private fun VerifyScreen(onNothingLeft: () -> Unit) {
         if (ok && id != null && uri != null) {
             scope.launch {
                 val fresh = context.app.db.taskDao().byId(id) ?: return@launch
-                VerifyActions.yes(context, fresh, uri)
+                // El festejo va primero: si era la última, la pantalla espera a que termine antes de cerrar.
                 celebrating = fresh.title
+                VerifyActions.yes(context, fresh, uri)
             }
             needsProof = null
         }
@@ -132,7 +133,7 @@ private fun VerifyScreen(onNothingLeft: () -> Unit) {
                                 TextButton(onClick = { askExtra = task }) { Text("No puedo tomar foto", fontSize = Letra.grande) }
                             } else {
                                 val sayYes = {
-                                    if (canClose(task)) scope.launch { VerifyActions.yes(context, task); celebrating = task.title }
+                                    if (canClose(task)) { celebrating = task.title; scope.launch { VerifyActions.yes(context, task) } }
                                     else needsProof = task
                                     Unit
                                 }
@@ -159,7 +160,8 @@ private fun VerifyScreen(onNothingLeft: () -> Unit) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("\"${task.title}\" es muy importante. Confirma solo si de verdad está hecho.", fontSize = Letra.grande)
                     SwipeToConfirm(label = "Desliza: ya lo hice", onConfirmed = {
-                        scope.launch { VerifyActions.yes(context, task, ProofCapture.CONFIRMED_WITHOUT_PHOTO); celebrating = task.title }
+                        celebrating = task.title
+                        scope.launch { VerifyActions.yes(context, task, ProofCapture.CONFIRMED_WITHOUT_PHOTO) }
                         askExtra = null
                         needsProof = null
                     })

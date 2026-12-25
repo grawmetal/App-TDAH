@@ -110,7 +110,7 @@ object AlertNotifier {
         else "$aviso. Después vienen ${due.size - 1} más."
 
         // Con la pantalla de alarma abierta, la notificación se actualiza callada: no dos sonidos a la vez.
-        val sounding = alert && !AlarmScreen.visible
+        val sounding = alert && !AlarmScreen.visible(AlarmKind.TASK)
         val b = NotificationCompat.Builder(context, channelFor(context, loud, n))
             .setSmallIcon(R.drawable.ic_notify)
             .setContentTitle(title)

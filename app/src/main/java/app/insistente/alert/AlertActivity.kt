@@ -65,7 +65,7 @@ import kotlinx.coroutines.launch
  * Muestra todas las tareas que deben sonar, cada una con solo tres botones.
  */
 class AlertActivity : ComponentActivity() {
-    private val sound by lazy { AlarmSound(this) }
+    private val sound by lazy { AlarmSound(this, AlarmKind.TASK) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

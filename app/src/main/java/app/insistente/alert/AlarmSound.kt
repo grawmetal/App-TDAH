@@ -53,9 +53,20 @@ fun alarmVolume(aviso: Int, elapsedMs: Long, setting: Int = 1): Float {
     return start + (max - start) * t
 }
 
-/** ¿Hay una pantalla de alarma abierta? Así las notificaciones no suenan encima (dos sonidos a la vez). */
+/** Qué pantalla de alarma es: la de tareas o la de rutinas. */
+enum class AlarmKind { TASK, ROUTINE }
+
+/**
+ * ¿Hay una pantalla de alarma abierta de este tipo? Así su notificación no suena encima (dos sonidos a la vez).
+ * Es un contador por tipo: si una pantalla se abre encima de otra, cerrar la de abajo no borra la de arriba.
+ * Una alarma de tareas sigue sonando normal aunque esté abierta la de rutinas (y al revés).
+ */
 object AlarmScreen {
-    @Volatile var visible = false
+    private val counts = IntArray(AlarmKind.entries.size)
+
+    @Synchronized fun show(kind: AlarmKind) { counts[kind.ordinal]++ }
+    @Synchronized fun hide(kind: AlarmKind) { counts[kind.ordinal] = (counts[kind.ordinal] - 1).coerceAtLeast(0) }
+    @Synchronized fun visible(kind: AlarmKind): Boolean = counts[kind.ordinal] > 0
 }
 
 /**
@@ -65,7 +76,7 @@ object AlarmScreen {
  * - Cada [stop] invalida cualquier "empezar" que estuviera a medio camino.
  * - Aunque nadie la calle, se apaga sola a los 2 minutos.
  */
-class AlarmSound(private val context: Context) {
+class AlarmSound(private val context: Context, private val kind: AlarmKind) {
     private var ringtone: Ringtone? = null
     private var vibrating = false
     private var ramp: Job? = null
@@ -80,14 +91,14 @@ class AlarmSound(private val context: Context) {
 
     /** La pantalla está a la vista: ya puede sonar. */
     fun attach() {
+        if (!attached) AlarmScreen.show(kind)
         attached = true
-        AlarmScreen.visible = true
     }
 
     /** La pantalla se fue (cerrada, tapada o destruida): se apaga todo y no puede volver a empezar. */
     fun detach() {
+        if (attached) AlarmScreen.hide(kind)
         attached = false
-        AlarmScreen.visible = false
         stop()
     }
 
@@ -99,21 +110,13 @@ class AlarmSound(private val context: Context) {
         // Mientras se leían los ajustes pudiste responder o cerrar la pantalla: entonces no suena.
         if (my != epoch || !attached || silenced || playing) return
         GlyphLight.start(context)
-        if (sound) {
-            val uri = if (settings.rotateSounds) Sonidos.uri(context, Sonidos.para(aviso, rotate = true))
-            else RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-            ringtone = RingtoneManager.getRingtone(context, uri)?.apply {
-                // Volumen de notificaciones: lo bajas con los botones del teléfono.
-                audioAttributes = AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build()
-                isLooping = true
-                volume = alarmVolume(aviso, 0, settings.alarmVolume)
-                play()
-            }
-        } else {
-            // En silencio: vibra repetido, sin sonido.
+        if (sound) ringtone = openRingtone(settings.rotateSounds, aviso)?.apply {
+            isLooping = true
+            volume = alarmVolume(aviso, 0, settings.alarmVolume)
+            play()
+        }
+        // En silencio (o si no hay ningún sonido disponible): vibra repetido.
+        if (ringtone == null) {
             context.getSystemService(Vibrator::class.java)?.let {
                 it.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 800, 500), 0))
                 vibrating = true
@@ -131,6 +134,31 @@ class AlarmSound(private val context: Context) {
                 ringtone?.volume = alarmVolume(aviso, elapsed, settings.alarmVolume)
             }
         }
+    }
+
+    /**
+     * El sonido de la pantalla. Normalmente va con el volumen de notificaciones (lo bajas con los botones).
+     * Si el teléfono está en silencio/vibración y en Ajustes apagaste "En silencio, solo vibrar",
+     * va por el canal de alarma, porque el de notificaciones está callado y no se oiría nada.
+     */
+    private fun openRingtone(rotate: Boolean, aviso: Int): Ringtone? {
+        val ringerNormal = context.getSystemService(AudioManager::class.java)?.ringerMode == AudioManager.RINGER_MODE_NORMAL
+        val usage = if (ringerNormal) AudioAttributes.USAGE_NOTIFICATION_EVENT else AudioAttributes.USAGE_ALARM
+        val candidates = buildList {
+            if (rotate) add(Sonidos.uri(context, Sonidos.para(aviso, rotate = true)))
+            add(Sonidos.uri(context, Sonidos.para(aviso, rotate = false)))
+            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)?.let { add(it) }
+            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)?.let { add(it) }
+        }
+        for (uri in candidates) {
+            val r = runCatching { RingtoneManager.getRingtone(context, uri) }.getOrNull() ?: continue
+            r.audioAttributes = AudioAttributes.Builder()
+                .setUsage(usage)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+            return r
+        }
+        return null
     }
 
     /** Botón de volumen: calla todo al instante, sin marcar nada. Las luces siguen. */

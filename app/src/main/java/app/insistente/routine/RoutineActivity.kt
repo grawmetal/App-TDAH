@@ -52,6 +52,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.AlertDialog
 import app.insistente.routine.mark as markItem
 import app.insistente.ui.SenalTheme
+import app.insistente.widget.NextWidget
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.ColumnScope
 import app.insistente.ui.isLandscape
@@ -102,6 +103,21 @@ object RoutineActions {
         RoutineReceiver.scheduleRing(
             context, routine.id, Level.NOTIFY, System.currentTimeMillis() + CONFIRM_AFTER_MINUTES * 60_000L,
         )
+    }
+
+    /**
+     * Apagar o prender una rutina sin borrarla. Apagada no suena, no avisa antes y no sale en el widget.
+     * Si estaba sonando, se calla en ese momento.
+     */
+    suspend fun setEnabled(context: Context, routine: RoutineEntity, on: Boolean) {
+        val dao = context.app.db.routineDao()
+        val fresh = dao.byId(routine.id) ?: return
+        val updated = if (on) fresh.copy(enabled = true)
+        else fresh.copy(enabled = false, alertLevel = null, pausedUntilHome = false, pausedDay = null)
+        dao.update(updated)
+        RoutineReceiver.scheduleDaily(context, updated)
+        if (!on) RoutineReceiver.stop(context, updated)
+        NextWidget.refresh(context)
     }
 
     /**

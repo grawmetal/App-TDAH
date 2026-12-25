@@ -56,6 +56,10 @@ import app.insistente.app
 import app.insistente.routine.HomeWifi
 import app.insistente.routine.RoutineEntity
 import app.insistente.routine.RoutineReceiver
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material3.Switch
+import androidx.compose.ui.draw.alpha
+import app.insistente.widget.NextWidget
 import kotlinx.coroutines.launch
 
 /** Lista de rutinas y editor. Los elementos los escribes tú; la app no sugiere medicinas ni dosis. */
@@ -112,16 +116,34 @@ fun RoutineEditScreen(onBack: () -> Unit, onCelebrate: (String) -> Unit = {}) {
             }
             routines.forEach { r ->
                 SoftCard(onClick = { editing = r }) {
-                    Text("A las " + routineTimesText(r), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onTertiaryContainer,
-                        modifier = Modifier.background(MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.shapes.small).padding(horizontal = 12.dp, vertical = 6.dp))
-                    Text(r.name, style = MaterialTheme.typography.titleLarge)
+                    // Apagada: se ve más tenue, y en vez de la hora dice que no suena.
+                    val dim = if (r.enabled) 1f else 0.5f
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            if (r.enabled) "A las " + routineTimesText(r) else "Apagada: no suena",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (r.enabled) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .background(
+                                    if (r.enabled) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                                    MaterialTheme.shapes.small,
+                                )
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                        )
+                        Spacer(Modifier.weight(1f))
+                        Switch(
+                            checked = r.enabled,
+                            onCheckedChange = { on -> scope.launch { RoutineActions.setEnabled(context, r, on) } },
+                        )
+                    }
+                    Text(r.name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.alpha(dim))
                     val names = items.filter { it.routineId == r.id }.joinToString(", ") { it.name }
-                    Text(names, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (r.pausedUntilHome) Text("En pausa hasta que llegues a casa", style = MaterialTheme.typography.bodyMedium)
+                    Text(names, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.alpha(dim))
+                    if (r.enabled && r.pausedUntilHome) Text("En pausa hasta que llegues a casa", style = MaterialTheme.typography.bodyMedium)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Toca para editar", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
-                        // Sin esperar la alarma: si ya la tomaste, la marcas aquí.
-                        FilledTonalButton(
+                        // Sin esperar la alarma: si ya la tomaste, la marcas aquí (solo si está prendida).
+                        if (r.enabled) FilledTonalButton(
                             onClick = { askingEarly = r },
                             shape = MaterialTheme.shapes.small,
                             colors = ButtonDefaults.filledTonalButtonColors(
@@ -161,7 +183,43 @@ private fun RoutineEditor(routine: RoutineEntity?, initialItems: List<String>, o
     var canPause by remember { mutableStateOf(routine?.canPauseNotHome ?: false) }
     val itemNames = remember { mutableStateListOf<String>().apply { addAll(initialItems) } }
     var newItem by remember { mutableStateOf("") }
+    var askingDelete by remember { mutableStateOf(false) }
     BackHandler(onBack = onDone)
+
+    if (askingDelete && routine != null) {
+        AlertDialog(
+            onDismissRequest = { askingDelete = false },
+            title = { Text("¿Borrar \"${routine.name}\"?") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Se borra para siempre, con todo lo que incluye.", fontSize = Letra.grande)
+                    if (routine.enabled) {
+                        Text("Si solo quieres que deje de sonar por un tiempo, mejor apágala.", fontSize = Letra.normal)
+                        OutlinedButton(
+                            onClick = {
+                                askingDelete = false
+                                scope.launch { RoutineActions.setEnabled(context, routine, false); onDone() }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text("Mejor apagarla", fontSize = Letra.grande) }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    askingDelete = false
+                    scope.launch {
+                        RoutineReceiver.cancelAll(context, routine.id)
+                        context.app.db.routineDao().delete(routine.id)
+                        RoutineReceiver.refreshGroup(context)
+                        NextWidget.refresh(context)
+                        onDone()
+                    }
+                }) { Text("Sí, borrarla", fontSize = Letra.grande, color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { askingDelete = false }) { Text("No, dejarla", fontSize = Letra.grande) } },
+        )
+    }
 
     // imePadding: con el teclado abierto todo sube, y lo que escribes queda a la vista.
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).imePadding()) {
@@ -233,14 +291,10 @@ private fun RoutineEditor(routine: RoutineEntity?, initialItems: List<String>, o
             }
 
             if (routine != null) {
-                TextButton(onClick = {
-                    scope.launch {
-                        RoutineReceiver.cancelAll(context, routine.id)
-                        context.app.db.routineDao().delete(routine.id)
-                        RoutineReceiver.refreshGroup(context)
-                        onDone()
-                    }
-                }) { Text("Borrar esta rutina", fontSize = Letra.grande, color = MaterialTheme.colorScheme.error) }
+                // Borrar pide confirmación; si solo no quieres que suene, se ofrece apagarla.
+                TextButton(onClick = { askingDelete = true }) {
+                    Text("Borrar esta rutina", fontSize = Letra.grande, color = MaterialTheme.colorScheme.error)
+                }
             }
         }
         BottomActions {
@@ -248,7 +302,8 @@ private fun RoutineEditor(routine: RoutineEntity?, initialItems: List<String>, o
                 "Guardar",
                 onClick = {
                     scope.launch {
-                        val base = routine ?: RoutineEntity(name = "", hour = 0, minute = 0)
+                        // Se parte de lo guardado ahora (no de cuando abriste el editor), para no pisar el estado de la alarma.
+                        val base = routine?.let { context.app.db.routineDao().byId(it.id) } ?: RoutineEntity(name = "", hour = 0, minute = 0)
                         val toSave = base.copy(name = name.trim(), hour = hour, minute = minute, everyHours = everyHours, canPauseNotHome = canPause)
                         val names = (itemNames + listOfNotNull(newItem.trim().ifEmpty { null }))
                         val id = context.app.db.routineDao().save(toSave, names)

@@ -168,12 +168,16 @@ class RoutineActivity : ComponentActivity() {
     private val sound by lazy { AlarmSound(this, AlarmKind.ROUTINE) }
     private var routineId by mutableLongStateOf(-1L)
 
+    /** Llegaste con "Ya la tomé" desde el aviso: la pantalla no suena. */
+    private var quiet = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setShowWhenLocked(true)
         setTurnScreenOn(true)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         routineId = intent.getLongExtra(RoutineReceiver.EXTRA_ROUTINE_ID, -1)
+        quiet = intent.getBooleanExtra(EXTRA_QUIET, false)
         setContent {
             SenalTheme {
                 // key: si llega otra rutina, la pantalla se rehace para esa rutina.
@@ -197,6 +201,8 @@ class RoutineActivity : ComponentActivity() {
         super.onNewIntent(intent)
         sound.resetSilence()
         setIntent(intent)
+        quiet = intent.getBooleanExtra(EXTRA_QUIET, false)
+        if (quiet) sound.stop()
         val id = intent.getLongExtra(RoutineReceiver.EXTRA_ROUTINE_ID, -1)
         // Si cambia a otra rutina, el sonido de la anterior se apaga; la nueva suena solo si de verdad está sonando.
         if (id != -1L && id != routineId) { sound.stop(); routineId = id }
@@ -224,6 +230,7 @@ class RoutineActivity : ComponentActivity() {
     }
 
     private fun startSound() {
+        if (quiet) return
         lifecycleScope.launch {
             // Solo suena si la rutina de verdad está sonando: no para "¿Ya la tomaste?" (es un aviso suave),
             // ni si está apagada o en pausa.
@@ -246,6 +253,10 @@ class RoutineActivity : ComponentActivity() {
 
 
     private fun stopSound() = sound.stop()
+
+    companion object {
+        const val EXTRA_QUIET = "quiet"
+    }
 }
 
 @Composable

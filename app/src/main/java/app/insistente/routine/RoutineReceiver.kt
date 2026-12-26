@@ -230,6 +230,12 @@ class RoutineReceiver : BroadcastReceiver() {
             val dismissPi = context.app.scheduler.broadcast(
                 RoutineReceiver::class.java, ACTION_DISMISSED, "routine-dismiss/${trigger.id}",
             ) { putExtra(EXTRA_ROUTINE_ID, trigger.id) }
+            // "Ya la tomé" en el aviso: abre la pantalla sin sonar, para marcar (deslizando) lo que ya tomaste.
+            val takenPi = PendingIntent.getActivity(
+                context, GROUP_NOTIFICATION_ID + 1,
+                Intent(open).putExtra(RoutineActivity.EXTRA_QUIET, true),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
             val loud = level != Level.NOTIFY
             val fullscreen = level == Level.FULLSCREEN || level == Level.REPEAT
             val text = "${avisoLabel(aviso)}. " + if (pendingCount == 1) "Falta 1 por marcar." else "Faltan $pendingCount por marcar."
@@ -243,6 +249,7 @@ class RoutineReceiver : BroadcastReceiver() {
                 .setOngoing(true)
                 .setContentIntent(openPi)
                 .setDeleteIntent(dismissPi)
+                .addAction(0, "Ya la tomé", takenPi)
             if (fullscreen && !silent) b.setFullScreenIntent(openPi, true)
             // Con la pantalla de alarma abierta, el aviso de arriba va callado: no dos sonidos a la vez.
             val quiet = silent || AlarmScreen.visible(AlarmKind.ROUTINE)
@@ -302,7 +309,11 @@ class RoutineReceiver : BroadcastReceiver() {
                     .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                     .setOnlyAlertOnce(false)
                 // "Ya la tomé" abre la pantalla: ahí se confirma deslizando, como en toda la app (y sale el festejo).
-                b.addAction(0, if (pendingCount == 1) "Ya la tomé" else "Marcar cuáles tomé", openPi)
+                val takenPi = PendingIntent.getActivity(
+                    context, notificationId(r.id) + 500, Intent(open).putExtra(RoutineActivity.EXTRA_QUIET, true),
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                )
+                b.addAction(0, if (pendingCount == 1) "Ya la tomé" else "Marcar cuáles tomé", takenPi)
                 b.addAction(0, "Todavía no", later)
             }
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||

@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.sp
 import app.insistente.app
 import app.insistente.data.TaskEntity
 import app.insistente.ui.SenalTheme
+import app.insistente.data.TaskStatus
 import app.insistente.ui.CelebrationOverlay
 import app.insistente.ui.SwipeToConfirm
 import kotlinx.coroutines.delay
@@ -58,12 +59,27 @@ class VerifyActivity : ComponentActivity() {
         setTurnScreenOn(true)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         // Se ve igual que las alarmas (amarillo): todas las pantallas que interrumpen tienen el mismo look.
-        setContent { SenalTheme { VerifyScreen(onNothingLeft = { finish() }) } }
+        forcedId = intent.getLongExtra(EXTRA_TASK_ID, -1L)
+        setContent { SenalTheme { VerifyScreen(forcedId = forcedId, onNothingLeft = { finish() }) } }
+    }
+
+    /** Una tarea "por confirmar" que quieres cerrar ya desde la lista, sin esperar a que llegue la pregunta. */
+    private var forcedId by mutableLongStateOf(-1L)
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val id = intent.getLongExtra(EXTRA_TASK_ID, -1L)
+        if (id != -1L) forcedId = id
+    }
+
+    companion object {
+        const val EXTRA_TASK_ID = "verifyTaskId"
     }
 }
 
 @Composable
-private fun VerifyScreen(onNothingLeft: () -> Unit) {
+private fun VerifyScreen(forcedId: Long, onNothingLeft: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val flow = remember { context.app.db.taskDao().observeAll() }
@@ -98,7 +114,11 @@ private fun VerifyScreen(onNothingLeft: () -> Unit) {
     }
 
     val loaded = all ?: return
-    val due = dueVerifications(loaded, now)
+    // Las que ya toca preguntar, más la que pediste cerrar desde la lista (aunque todavía no toque).
+    val due = dueVerifications(loaded, now).let { list ->
+        val forced = loaded.firstOrNull { it.id == forcedId && it.status == TaskStatus.TO_CONFIRM }
+        if (forced != null && list.none { it.id == forced.id }) listOf(forced) + list else list
+    }
     // Si está el festejo, se espera a que termine antes de cerrar.
     LaunchedEffect(due.isEmpty(), celebrating) { if (due.isEmpty() && celebrating == null) onNothingLeft() }
     celebrating?.let { title ->

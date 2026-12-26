@@ -1,5 +1,6 @@
 package app.insistente.ui
 
+import app.insistente.verify.VerifyActivity
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.foundation.BorderStroke
@@ -64,6 +65,7 @@ fun TaskListScreen(
     var creating by remember { mutableStateOf(false) }
     var toDelete by remember { mutableStateOf<TaskEntity?>(null) }
     var confirmingDone by remember { mutableStateOf<TaskEntity?>(null) }
+    val context = androidx.compose.ui.platform.LocalContext.current
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         AppHeader(
@@ -124,7 +126,16 @@ fun TaskListScreen(
             items(tasks, key = { it.id }) { t ->
                 TaskCard(
                     t,
-                    onDone = { confirmingDone = t },
+                    onDone = {
+                        // "Por confirmar": se cierra ya, en la pantalla de "¿Seguro que lo hiciste?" (sin esperar la pregunta).
+                        if (t.status == TaskStatus.TO_CONFIRM) {
+                            context.startActivity(
+                                android.content.Intent(context, VerifyActivity::class.java)
+                                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    .putExtra(VerifyActivity.EXTRA_TASK_ID, t.id),
+                            )
+                        } else confirmingDone = t
+                    },
                     onDelete = { toDelete = t },
                     onAdvance = { onAdvance(t) },
                     onWait = { onWait(t) },
@@ -243,7 +254,7 @@ private fun TaskCard(
                         )
                     }
                 }
-                if (t.status != TaskStatus.TO_CONFIRM) {
+                run {
                     FilledTonalButton(
                         onClick = onDone,
                         shape = MaterialTheme.shapes.small,

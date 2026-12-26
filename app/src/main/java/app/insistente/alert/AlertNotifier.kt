@@ -101,6 +101,14 @@ object AlertNotifier {
             Intent(context, AlarmReceiver::class.java).setAction(AlarmReceiver.ACTION_DISMISSED),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+        // "Ya lo hice" en el aviso: abre la pantalla directo en el paso de deslizar (y sin sonar).
+        val confirmDone = PendingIntent.getActivity(
+            context, 3,
+            Intent(context, AlertActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra(AlertActivity.EXTRA_CONFIRM, true),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
         // Una a la vez: el aviso nombra la primera y dice cuántas más esperan.
         val n = Avisos.count(context, Avisos.taskKey(due[0])).coerceAtLeast(1)
         val aviso = avisoLabel(n)
@@ -124,6 +132,7 @@ object AlertNotifier {
             .setContentIntent(openAlert)
             .setDeleteIntent(onDismiss)
             .setOnlyAlertOnce(!sounding)
+            .addAction(0, "Ya lo hice", confirmDone)
         if (fullscreen) b.setFullScreenIntent(openAlert, true)
 
         if (hasPermission(context)) {

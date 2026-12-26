@@ -49,6 +49,7 @@ import androidx.lifecycle.lifecycleScope
 import app.insistente.app
 import app.insistente.data.TaskEntity
 import app.insistente.ui.SenalTheme
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import app.insistente.ui.isLandscape
@@ -67,15 +68,31 @@ import kotlinx.coroutines.launch
 class AlertActivity : ComponentActivity() {
     private val sound by lazy { AlarmSound(this, AlarmKind.TASK) }
 
+    /** Cada vez que llega "Ya lo hice" desde la notificación, la pantalla abre directo el paso de deslizar. */
+    private var confirmRequest by mutableIntStateOf(0)
+
+    /** Vienes a decir "Ya lo hice": la pantalla no suena. */
+    private var quiet = false
+
+    private fun readConfirm(intent: android.content.Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_CONFIRM, false) == true) {
+            quiet = true
+            stopSound()
+            confirmRequest++
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setShowWhenLocked(true)
         setTurnScreenOn(true)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        readConfirm(intent)
 
         setContent {
             SenalTheme {
                 AlertScreen(
+                    confirmRequest = confirmRequest,
                     onUserResponded = { stopSound() },
                     onNothingLeft = { finish() },
                 )
@@ -97,6 +114,9 @@ class AlertActivity : ComponentActivity() {
     /** Volvió a sonar mientras la pantalla estaba abierta: que vuelva el sonido. */
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_CONFIRM, false)) { readConfirm(intent); return }
+        quiet = false
         sound.resetSilence()
         lifecycleScope.launch {
             if (groupDue(app.db.taskDao().all(), System.currentTimeMillis()).isNotEmpty()) startSound()
@@ -114,6 +134,7 @@ class AlertActivity : ComponentActivity() {
     }
 
     private fun startSound() {
+        if (quiet) return
         lifecycleScope.launch {
             val first = groupDue(app.db.taskDao().all(), System.currentTimeMillis()).firstOrNull() ?: return@launch
             sound.start(Avisos.count(this@AlertActivity, Avisos.taskKey(first)).coerceAtLeast(1))
@@ -132,10 +153,14 @@ class AlertActivity : ComponentActivity() {
 
 
     private fun stopSound() = sound.stop()
+
+    companion object {
+        const val EXTRA_CONFIRM = "confirm"
+    }
 }
 
 @Composable
-private fun AlertScreen(onUserResponded: () -> Unit, onNothingLeft: () -> Unit) {
+private fun AlertScreen(confirmRequest: Int, onUserResponded: () -> Unit, onNothingLeft: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val tasksFlow = remember { context.app.db.taskDao().observeAll() }
@@ -181,6 +206,7 @@ private fun AlertScreen(onUserResponded: () -> Unit, onNothingLeft: () -> Unit) 
                 androidx.compose.runtime.key(task.id) {
                     AlertCard(
                         task = task,
+                        confirmRequest = confirmRequest,
                         top = top,
                         stuck = aviso >= EscalationPlanner.CALM_AFTER_AVISOS,
                         error = errors[task.id],
@@ -232,6 +258,7 @@ private fun AlertScreen(onUserResponded: () -> Unit, onNothingLeft: () -> Unit) 
 @Composable
 private fun AlertCard(
     task: TaskEntity,
+    confirmRequest: Int,
     top: @Composable ColumnScope.() -> Unit,
     stuck: Boolean,
     error: String?,
@@ -244,6 +271,8 @@ private fun AlertCard(
 ) {
     // "Ya lo hice" no cierra al tocarlo: abre un paso donde hay que deslizar para confirmar.
     var confirming by remember { mutableStateOf(false) }
+    // Llegaste con "Ya lo hice" desde la notificación: directo a deslizar.
+    LaunchedEffect(confirmRequest) { if (confirmRequest > 0) { onAskDone(); confirming = true } }
     if (stuck && !confirming) {
         StuckCard(task, top, error, onStart, onFirstStep, onPostpone, onTomorrow, onDone = {
             onAskDone()

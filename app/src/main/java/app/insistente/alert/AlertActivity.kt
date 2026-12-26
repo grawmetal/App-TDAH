@@ -176,6 +176,7 @@ private fun AlertScreen(confirmRequest: Int, onUserResponded: () -> Unit, onNoth
     }
 
     var celebrating by remember { mutableStateOf<String?>(null) }
+    var handledConfirm by remember { mutableIntStateOf(0) }
     val loaded = all ?: return
     val due = groupDue(loaded, now)
     LaunchedEffect(due.isEmpty(), celebrating) {
@@ -206,7 +207,9 @@ private fun AlertScreen(confirmRequest: Int, onUserResponded: () -> Unit, onNoth
                 androidx.compose.runtime.key(task.id) {
                     AlertCard(
                         task = task,
-                        confirmRequest = confirmRequest,
+                        // Solo la tarea de arriba (la que nombra el aviso), y una sola vez por cada toque.
+                        confirmNow = confirmRequest > handledConfirm,
+                        onConfirmHandled = { handledConfirm = confirmRequest },
                         top = top,
                         stuck = aviso >= EscalationPlanner.CALM_AFTER_AVISOS,
                         error = errors[task.id],
@@ -258,7 +261,8 @@ private fun AlertScreen(confirmRequest: Int, onUserResponded: () -> Unit, onNoth
 @Composable
 private fun AlertCard(
     task: TaskEntity,
-    confirmRequest: Int,
+    confirmNow: Boolean,
+    onConfirmHandled: () -> Unit,
     top: @Composable ColumnScope.() -> Unit,
     stuck: Boolean,
     error: String?,
@@ -272,7 +276,7 @@ private fun AlertCard(
     // "Ya lo hice" no cierra al tocarlo: abre un paso donde hay que deslizar para confirmar.
     var confirming by remember { mutableStateOf(false) }
     // Llegaste con "Ya lo hice" desde la notificación: directo a deslizar.
-    LaunchedEffect(confirmRequest) { if (confirmRequest > 0) { onAskDone(); confirming = true } }
+    LaunchedEffect(confirmNow) { if (confirmNow) { onAskDone(); confirming = true; onConfirmHandled() } }
     if (stuck && !confirming) {
         StuckCard(task, top, error, onStart, onFirstStep, onPostpone, onTomorrow, onDone = {
             onAskDone()
